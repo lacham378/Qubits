@@ -54,7 +54,6 @@
     animation: pulseRed 1s infinite;
   }
   @keyframes pulseRed { 50% { box-shadow: 0 0 16px rgba(255, 42, 75, 0.6); } }
-
   .briefing {
     background: rgba(0, 240, 255, 0.05);
     border-bottom: 1px solid var(--border);
@@ -66,7 +65,6 @@
     justify-content: space-between;
     flex-wrap: wrap;
   }
-
   .cockpit-grid {
     flex: 1;
     display: grid;
@@ -76,7 +74,6 @@
     align-items: center;
   }
   @media (max-width: 960px) { .cockpit-grid { grid-template-columns: 1fr; } }
-
   .col-stack { display: flex; flex-direction: column; gap: 16px; }
   .card {
     background: var(--panel);
@@ -93,7 +90,6 @@
   .card-value { font-size: 1.75rem; font-family: var(--font-mono); font-weight: bold; color: var(--cyan); margin: 4px 0 8px; }
   .card.tripped .card-value { color: var(--red); }
   canvas.spark { width: 100%; height: 68px; background: rgba(2, 6, 14, 0.7); border-radius: 4px; display: block; }
-
   .gimbal-stage {
     position: relative;
     height: 360px;
@@ -115,7 +111,6 @@
   .gimbal-hud .main { font-size: 1.25rem; font-weight: bold; font-family: var(--font-mono); color: var(--green); margin: 3px 0; }
   .gimbal-hud.airgapped { border-color: var(--red); }
   .gimbal-hud.airgapped .main { color: var(--red); }
-
   .command-deck {
     display: grid;
     grid-template-columns: 1.3fr 1fr 1.2fr 1.1fr;
@@ -126,7 +121,6 @@
   }
   @media (max-width: 1024px) { .command-deck { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .command-deck { grid-template-columns: 1fr; } }
-
   .deck-box {
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -154,7 +148,6 @@
   .btn-green { border-color: var(--green); background: rgba(0, 230, 118, 0.16); color: var(--green); }
   .btn-amber { border-color: var(--amber); background: rgba(255, 184, 0, 0.16); color: var(--amber); }
   .btn-red { border-color: var(--red); background: rgba(255, 42, 75, 0.22); color: #ff8fa3; }
-
   .token-bar-wrap { width: 100%; height: 10px; background: #071224; border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,230,118,0.4); }
   .token-bar { height: 100%; width: 100%; background: var(--green); transition: width 0.05s linear; }
   .handoff-list { font-family: var(--font-mono); font-size: 0.68rem; color: #94a3b8; line-height: 1.45; }
@@ -166,7 +159,7 @@
 
 <header>
   <div class="title-block">
-    <h1>IPDXHUB CLIMATE-STEM | SOCIETY & TECHNOLOGY | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
+    <h1>IPDXHUB | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
     <p>IPDX SCIENTIFIC &amp; ENGINEERING RESEARCH DIVISION • QPU: IBM_FEZ (156Q HERON R2) • JOB: dcajg6o6hquc73a7jnng</p>
   </div>
   <div class="status-pills">
@@ -263,11 +256,11 @@
 </section>
 
 <script>
-  const state = {
-    running: false,
-    locked: false,
 
-    guardOpen: false,
+const state = {
+running: false,
+locked: false,
+guardOpen: false,
 elapsedMs: 0,
 tokenRemaining: 100,
 wave: 'WAVE_3',
@@ -451,8 +444,7 @@ const ctx = c.getContext('2d');
 ctx.clearRect(0, 0, c.width, c.height);
 const cx = c.width / 2 + state.mouseX * 25;
 const cy = c.height / 2 + state.mouseY * 25;
-const color = state.locked ? 'rgba(255, 42, 75, 0.55)' : 'rgba(0, 240, 255, 0.45)';
-ctx.strokeStyle = color;
+ctx.strokeStyle = state.locked ? 'rgba(255, 42, 75, 0.55)' : 'rgba(0, 240, 255, 0.45)';
 ctx.lineWidth = 1.5;
 for (let r = 0; r < 4; r++) {
 ctx.save();
@@ -493,3 +485,6 @@ requestAnimationFrame(loop);
 }
 updateDOM();
 requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
