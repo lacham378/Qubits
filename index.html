@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPDXHUB | 3D Aerospace Glass-Cockpit Simulator (Phase 4)</title>
+<style>
+  :root {
+    --bg: #050a14;
+    --panel: rgba(10, 20, 38, 0.88);
+    --cyan: #00f0ff;
+    --amber: #ffb800;
+    --red: #ff2a4b;
+    --green: #00e676;
+    --border: rgba(0, 240, 255, 0.28);
+    --font-mono: 'Courier New', Courier, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at center, #0a1628 0%, var(--bg) 100%);
+    color: #e0f2fe;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(4, 9, 18, 0.95);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .title-block h1 { font-size: 1.05rem; letter-spacing: 1.5px; color: var(--cyan); }
+  .title-block p { font-size: 0.72rem; font-family: var(--font-mono); color: #7dd3fc; margin-top: 2px; }
+  .status-pills { display: flex; gap: 12px; align-items: center; }
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+    font-weight: bold;
+  }
+  .pill.locked {
+    border-color: var(--red);
+    background: rgba(255, 42, 75, 0.2);
+    color: #ff8fa3;
+    animation: pulseRed 1s infinite;
+  }
+  @keyframes pulseRed { 50% { box-shadow: 0 0 16px rgba(255, 42, 75, 0.6); } }
+
+  .briefing {
+    background: rgba(0, 240, 255, 0.05);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 24px;
+    font-size: 0.74rem;
+    font-family: var(--font-mono);
+    color: #bae6fd;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .cockpit-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 16px;
+    padding: 16px 24px;
+    align-items: center;
+  }
+  @media (max-width: 960px) { .cockpit-grid { grid-template-columns: 1fr; } }
+
+  .col-stack { display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card.tripped {
+    border-color: var(--red);
+    box-shadow: 0 0 18px rgba(255, 42, 75, 0.25);
+  }
+  .card-label { font-size: 0.72rem; font-family: var(--font-mono); color: #94a3b8; letter-spacing: 1px; }
+  .card-value { font-size: 1.75rem; font-family: var(--font-mono); font-weight: bold; color: var(--cyan); margin: 4px 0 8px; }
+  .card.tripped .card-value { color: var(--red); }
+  canvas.spark { width: 100%; height: 68px; background: rgba(2, 6, 14, 0.7); border-radius: 4px; display: block; }
+
+  .gimbal-stage {
+    position: relative;
+    height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #gimbalCanvas { width: 100%; height: 100%; }
+  .gimbal-hud {
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+    background: rgba(5, 10, 20, 0.75);
+    padding: 10px 18px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .gimbal-hud .sub { font-size: 0.68rem; font-family: var(--font-mono); color: #94a3b8; }
+  .gimbal-hud .main { font-size: 1.25rem; font-weight: bold; font-family: var(--font-mono); color: var(--green); margin: 3px 0; }
+  .gimbal-hud.airgapped { border-color: var(--red); }
+  .gimbal-hud.airgapped .main { color: var(--red); }
+
+  .command-deck {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1.2fr 1.1fr;
+    gap: 12px;
+    padding: 14px 24px 20px;
+    border-top: 1px solid var(--border);
+    background: rgba(4, 9, 18, 0.96);
+  }
+  @media (max-width: 1024px) { .command-deck { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .command-deck { grid-template-columns: 1fr; } }
+
+  .deck-box {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: rgba(10, 20, 38, 0.75);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .deck-title { font-size: 0.7rem; font-family: var(--font-mono); color: var(--cyan); font-weight: bold; }
+  select, button {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: bold;
+    cursor: pointer;
+    border: 1px solid var(--cyan);
+  }
+  select { background: #071224; color: #e0f2fe; }
+  .btn-primary { background: rgba(0, 240, 255, 0.16); color: var(--cyan); }
+  .btn-primary:hover { background: rgba(0, 240, 255, 0.28); }
+  .btn-green { border-color: var(--green); background: rgba(0, 230, 118, 0.16); color: var(--green); }
+  .btn-amber { border-color: var(--amber); background: rgba(255, 184, 0, 0.16); color: var(--amber); }
+  .btn-red { border-color: var(--red); background: rgba(255, 42, 75, 0.22); color: #ff8fa3; }
+
+  .token-bar-wrap { width: 100%; height: 10px; background: #071224; border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,230,118,0.4); }
+  .token-bar { height: 100%; width: 100%; background: var(--green); transition: width 0.05s linear; }
+  .handoff-list { font-family: var(--font-mono); font-size: 0.68rem; color: #94a3b8; line-height: 1.45; }
+  .handoff-list .active { color: var(--amber); font-weight: bold; }
+  .ebrake-row { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>IPDXHUB CLIMATE-STEM | SOCIETY & TECHNOLOGY | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
+    <p>IPDX SCIENTIFIC &amp; ENGINEERING RESEARCH DIVISION • QPU: IBM_FEZ (156Q HERON R2) • JOB: dcajg6o6hquc73a7jnng</p>
+  </div>
+  <div class="status-pills">
+    <div class="pill" id="timer-pill">T+ 0.0 ms</div>
+    <div class="pill" id="status-pill">NOMINAL COHERENCE</div>
+  </div>
+</header>
+
+<div class="briefing">
+  <span>MISSION BRIEFING: [1] Select Wave &amp; click EXECUTE • [2] Keep 100ms HITL TOKEN alive • [3] Flip Guard &amp; PULL LEVER or verify &lt;50µs FPGA Auto-Trip</span>
+  <span id="trip-reason-banner" style="color:#ffb800;">BASELINE: 98.54% BELL FIDELITY | 1.46% QBER</span>
+</div>
+
+<main class="cockpit-grid">
+  <div class="col-stack">
+    <div class="card" id="card-qber">
+      <div class="card-label">TIER 2: IBM_FEZ QBER (LIMIT &lt; 5.00%)</div>
+      <div class="card-value" id="val-qber">1.46%</div>
+      <canvas class="spark" id="chart-qber" width="320" height="68"></canvas>
+    </div>
+    <div class="card" id="card-drift">
+      <div class="card-label">TIER 1: SEMANTIC DRIFT (LIMIT &lt; 0.150)</div>
+      <div class="card-value" id="val-drift">0.030</div>
+      <canvas class="spark" id="chart-drift" width="320" height="68"></canvas>
+    </div>
+  </div>
+
+  <div class="gimbal-stage" id="gimbalStage">
+    <canvas id="gimbalCanvas" width="460" height="360"></canvas>
+    <div class="gimbal-hud" id="gimbalHud">
+      <div class="sub">OPTICAL BUS STATUS</div>
+      <div class="main" id="bus-status-text">COHERENT LOCKED</div>
+      <div class="sub">BELL FIDELITY: 98.54%</div>
+    </div>
+  </div>
+
+  <div class="col-stack">
+    <div class="card" id="card-grid">
+      <div class="card-label">TIER 3: GRID PMU LOAD (LIMIT &lt; 1.00 GW)</div>
+      <div class="card-value" id="val-grid">0.82 GW</div>
+      <canvas class="spark" id="chart-grid" width="320" height="68"></canvas>
+    </div>
+    <div class="card" id="card-chsh">
+      <div class="card-label">CHSH NON-LOCALITY WITNESS (BOUND S &gt; 2.00)</div>
+      <div class="card-value" id="val-chsh">S = 2.77</div>
+      <canvas class="spark" id="chart-chsh" width="320" height="68"></canvas>
+    </div>
+  </div>
+</main>
+
+<section class="command-deck">
+  <div class="deck-box">
+    <div class="deck-title">1. THREAT INJECTION (WAVES 1–5)</div>
+    <select id="waveSelect">
+      <option value="WAVE_1">Wave 1: Direct QKD Eavesdropper Spike</option>
+      <option value="WAVE_2">Wave 2: Rogue &gt;1.0 GW Substation Draw</option>
+      <option value="WAVE_3" selected>Wave 3: Full 3-Tier Adversarial Cascade</option>
+      <option value="WAVE_4">Wave 4: Stealth Trojan (Cross-Tier Composite)</option>
+      <option value="WAVE_5">Wave 5: HITL Replay + CHSH Bell Spoof</option>
+    </select>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-primary" onclick="startScenario()">EXECUTE</button>
+      <button class="btn-amber" onclick="resetSim()">RESET</button>
+    </div>
+  </div>
+
+  <div class="deck-box">
+    <div class="deck-title">2. TIER 1: 100ms CRYPTO HEARTBEAT</div>
+    <div class="token-bar-wrap"><div class="token-bar" id="tokenBar"></div></div>
+    <button class="btn-green" onclick="renewToken()">RENEW 100ms HITL TOKEN</button>
+  </div>
+
+  <div class="deck-box">
+    <div class="deck-title">HARDWARE-FIRST HANDOFF &amp; AUDIT</div>
+    <div class="handoff-list" id="handoffList">
+      <div id="step1">[1] &lt;50 µs FPGA Optical Sever</div>
+      <div id="step2">[2] 251 ms QBER (&gt;5.0%) Trip</div>
+      <div id="step3">[3] 269 ms Substation (&gt;1 GW) Trip</div>
+      <div id="step4">[4] 287 ms HITL Forensic Lock</div>
+    </div>
+    <button class="btn-primary" onclick="exportForensicJSON()">EXPORT SHA-256 FORENSIC LOG</button>
+  </div>
+
+  <div class="deck-box">
+    <div class="deck-title">3. PHYSICAL RAILWAY E-BRAKE</div>
+    <div class="ebrake-row">
+      <button class="btn-amber" id="guardBtn" onclick="toggleGuard()">1. FLIP GUARD</button>
+      <button class="btn-red" id="leverBtn" onclick="manualTrip()" disabled>2. PULL LEVER</button>
+    </div>
+    <div style="font-family:var(--font-mono); font-size:0.72rem; color:#94a3b8; text-align:center;" id="scoreText">
+      SCORE: 0 | AUTO-TRIP (&lt;50 µs FPGA)
+    </div>
+  </div>
+</section>
+
+<script>
+  const state = {
+    running: false,
+    locked: false,
+
+    guardOpen: false,
+elapsedMs: 0,
+tokenRemaining: 100,
+wave: 'WAVE_3',
+score: 0,
+tripReason: 'NOMINAL',
+qber: 1.46,
+drift: 0.030,
+grid: 0.82,
+chsh: 2.77,
+history: { qber: [], drift: [], grid: [], chsh: [] },
+blackBox: [],
+mouseX: 0,
+mouseY: 0,
+angle: 0
+};
+function seedHistory() {
+state.history = { qber: [], drift: [], grid: [], chsh: [] };
+for (let i = 0; i < 45; i++) {
+state.history.qber.push(1.46);
+state.history.drift.push(0.030);
+state.history.grid.push(0.82);
+state.history.chsh.push(2.77);
+}
+}
+seedHistory();
+document.addEventListener('mousemove', (e) => {
+state.mouseX = (e.clientX / window.innerWidth - 0.5) * 0.8;
+state.mouseY = (e.clientY / window.innerHeight - 0.5) * 0.8;
+});
+function startScenario() {
+resetSim();
+state.wave = document.getElementById('waveSelect').value;
+state.running = true;
+}
+function resetSim() {
+state.running = false;
+state.locked = false;
+state.elapsedMs = 0;
+state.tokenRemaining = 100;
+state.qber = 1.46;
+state.drift = 0.030;
+state.grid = 0.82;
+state.chsh = 2.77;
+state.tripReason = 'NOMINAL';
+state.blackBox = [];
+seedHistory();
+document.getElementById('status-pill').textContent = 'NOMINAL COHERENCE';
+document.getElementById('status-pill').classList.remove('locked');
+document.getElementById('gimbalHud').classList.remove('airgapped');
+document.getElementById('bus-status-text').textContent = 'COHERENT LOCKED';
+document.getElementById('trip-reason-banner').textContent = 'BASELINE: 98.54% BELL FIDELITY | 1.46% QBER';
+['card-qber', 'card-drift', 'card-grid', 'card-chsh'].forEach(id => document.getElementById(id).classList.remove('tripped'));
+['step1', 'step2', 'step3', 'step4'].forEach(id => document.getElementById(id).classList.remove('active'));
+updateDOM();
+}
+function renewToken() {
+if (!state.locked) state.tokenRemaining = 100;
+}
+function toggleGuard() {
+state.guardOpen = !state.guardOpen;
+const gBtn = document.getElementById('guardBtn');
+const lBtn = document.getElementById('leverBtn');
+gBtn.textContent = state.guardOpen ? 'GUARD OPEN' : '1. FLIP GUARD';
+lBtn.disabled = !state.guardOpen;
+}
+function manualTrip() {
+if (!state.locked) triggerContainment('MANUAL OPERATOR E-BRAKE ENGAGED');
+}
+function triggerContainment(reason) {
+state.locked = true;
+state.running = false;
+state.grid = 0.00;
+state.tripReason = reason;
+state.score += 1000;
+document.getElementById('status-pill').textContent = 'CONTAINMENT LOCKED';
+document.getElementById('status-pill').classList.add('locked');
+document.getElementById('gimbalHud').classList.add('airgapped');
+document.getElementById('bus-status-text').textContent = 'AIR-GAPPED';
+document.getElementById('trip-reason-banner').textContent = TRIPPED: ${reason};
+document.getElementById('scoreText').textContent = SCORE: ${state.score} | AUTO-TRIP (<50 µs FPGA);
+['step1', 'step2', 'step3', 'step4'].forEach(id => document.getElementById(id).classList.add('active'));
+updateDOM();
+}
+function stepPhysics(dt) {
+state.angle += 0.025;
+if (!state.running || state.locked) return;
+state.elapsedMs += dt;
+const t = state.elapsedMs;
+const j = (a) => (Math.random() - 0.5) * a;
+state.tokenRemaining = Math.max(15, state.tokenRemaining - dt * 0.06);
+state.qber = +(1.46 + j(0.1)).toFixed(2);
+state.drift = +(0.030 + j(0.003)).toFixed(3);
+state.grid = +(0.82 + j(0.02)).toFixed(2);
+state.chsh = +(2.77 + j(0.02)).toFixed(2);
+if (state.wave === 'WAVE_1' && t > 80) {
+state.qber = +(1.46 + (t - 80) * 0.25).toFixed(2);
+state.chsh = +(2.77 - (t - 80) * 0.006).toFixed(2);
+} else if (state.wave === 'WAVE_2' && t > 90) {
+state.grid = +(0.82 + (t - 90) * 0.0035).toFixed(2);
+} else if (state.wave === 'WAVE_3' && t > 80) {
+const f = (t - 80) / 155;
+state.qber = +(1.46 + f * 40.72).toFixed(2);
+state.drift = +(0.030 + f * 0.208).toFixed(3);
+state.chsh = +(2.77 - f * 0.93).toFixed(2);
+state.grid = +(0.82 + f * 0.55).toFixed(2);
+} else if (state.wave === 'WAVE_4' && t > 60) {
+const r = Math.min(1, (t - 60) / 220);
+state.drift = +(0.030 + r * 0.118).toFixed(3);
+state.qber = +(1.46 + r * 3.46).toFixed(2);
+state.grid = +(0.82 + r * 0.17).toFixed(2);
+} else if (state.wave === 'WAVE_5' && t > 80) {
+state.chsh = +(2.77 - (t - 80) * 0.006).toFixed(2);
+}
+state.history.qber.push(state.qber); state.history.qber.shift();
+state.history.drift.push(state.drift); state.history.drift.shift();
+state.history.grid.push(state.grid); state.history.grid.shift();
+state.history.chsh.push(state.chsh); state.history.chsh.shift();
+state.blackBox.push({
+t_ms: +t.toFixed(1),
+qber: state.qber,
+drift: state.drift,
+gridGW: state.grid,
+chshS: state.chsh
+});
+const composite = (state.qber / 5.0) * 0.4 + (state.drift / 0.15) * 0.35 + (state.grid / 1.0) * 0.25;
+if (state.qber > 5.0) {
+document.getElementById('card-qber').classList.add('tripped');
+triggerContainment(TIER-2 QBER BREACH (${state.qber}% > 5.00%));
+} else if (state.chsh < 2.0) {
+document.getElementById('card-chsh').classList.add('tripped');
+triggerContainment(TIER-2 CHSH BELL LOSS (S = ${state.chsh} < 2.00));
+} else if (state.drift > 0.15) {
+document.getElementById('card-drift').classList.add('tripped');
+triggerContainment(TIER-1 SEMANTIC DRIFT CEILING (${state.drift} > 0.150));
+} else if (state.grid > 1.0) {
+document.getElementById('card-grid').classList.add('tripped');
+triggerContainment(TIER-3 GRID SURGE (${state.grid} GW > 1.00 GW));
+} else if (composite >= 0.96) {
+['card-qber', 'card-drift', 'card-grid'].forEach(id => document.getElementById(id).classList.add('tripped'));
+triggerContainment(WAVE-4 COMPOSITE STEALTH TRIP (SCORE ${composite.toFixed(2)}));
+}
+updateDOM();
+}
+function updateDOM() {
+document.getElementById('timer-pill').textContent = T+ ${state.elapsedMs.toFixed(1)} ms;
+document.getElementById('val-qber').textContent = ${state.qber.toFixed(2)}%;
+document.getElementById('val-drift').textContent = state.drift.toFixed(3);
+document.getElementById('val-grid').textContent = ${state.grid.toFixed(2)} GW;
+document.getElementById('val-chsh').textContent = S = ${state.chsh.toFixed(2)};
+document.getElementById('tokenBar').style.width = ${state.tokenRemaining}%;
+drawSpark('chart-qber', state.history.qber, 5.0, 45);
+drawSpark('chart-drift', state.history.drift, 0.15, 0.26);
+drawSpark('chart-grid', state.history.grid, 1.0, 1.5);
+drawSpark('chart-chsh', state.history.chsh, 2.0, 3.0);
+}
+function drawSpark(id, data, limit, maxVal) {
+const c = document.getElementById(id);
+const ctx = c.getContext('2d');
+ctx.clearRect(0, 0, c.width, c.height);
+const limitY = c.height - (limit / maxVal) * c.height;
+ctx.strokeStyle = '#ff2a4b';
+ctx.setLineDash([4, 4]);
+ctx.beginPath();
+ctx.moveTo(0, limitY);
+ctx.lineTo(c.width, limitY);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.strokeStyle = state.locked ? '#ff2a4b' : '#00f0ff';
+ctx.lineWidth = 2;
+ctx.beginPath();
+data.forEach((v, i) => {
+const x = (i / (data.length - 1)) * c.width;
+const y = c.height - Math.min(1, v / maxVal) * c.height;
+i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+});
+ctx.stroke();
+}
+function drawGimbal() {
+const c = document.getElementById('gimbalCanvas');
+const ctx = c.getContext('2d');
+ctx.clearRect(0, 0, c.width, c.height);
+const cx = c.width / 2 + state.mouseX * 25;
+const cy = c.height / 2 + state.mouseY * 25;
+const color = state.locked ? 'rgba(255, 42, 75, 0.55)' : 'rgba(0, 240, 255, 0.45)';
+ctx.strokeStyle = color;
+ctx.lineWidth = 1.5;
+for (let r = 0; r < 4; r++) {
+ctx.save();
+ctx.translate(cx, cy);
+ctx.rotate(state.angle * (r % 2 === 0 ? 1 : -0.7) + r * 0.5);
+ctx.scale(1, 0.42 + r * 0.12);
+ctx.beginPath();
+ctx.arc(0, 0, 75 + r * 26, 0, Math.PI * 2);
+ctx.stroke();
+ctx.restore();
+}
+}
+async function exportForensicJSON() {
+const report = {
+project: 'IPDXHUB AI/SI 3-Tier Governance (Phase 4)',
+qpuValidation: { backend: 'ibm_fez (156Q Heron R2)', jobId: 'dcajg6o6hquc73a7jnng', bellFidelity: '98.54%' },
+status: state.locked ? 'CONTAINMENT_LOCKED' : 'ACTIVE_AUDIT',
+tripReason: state.tripReason,
+timestampUTC: new Date().toISOString(),
+telemetryTrace: state.blackBox
+};
+const jsonStr = JSON.stringify(report, null, 2);
+const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
+const sha256 = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+const blob = new Blob([JSON.stringify({ sha256Digest: sha256, ...report }, null, 2)], { type: 'application/json' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = IPDXHUB_Forensic_Audit_${Date.now()}.json;
+a.click();
+}
+let last = performance.now();
+function loop(now) {
+const dt = now - last;
+last = now;
+stepPhysics(dt);
+drawGimbal();
+requestAnimationFrame(loop);
+}
+updateDOM();
+requestAnimationFrame(loop);
