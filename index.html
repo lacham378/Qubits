@@ -279,21 +279,12 @@ permission from the copyright holder.
     tokenRemaining: 100, wave: 'WAVE_3', score: 0, tripReason: 'NOMINAL',
     qber: 1.46, drift: 0.030, grid: 0.82, chsh: 2.77,
     history: { qber: [], drift: [], grid: [], chsh: [] },
-    blackBox: [], mouseX: 0, mouseY: 0, angle: 0, starAngle: 0, satAngle: 0
+    blackBox: [], mouseX: 0, mouseY: 0, angle: 0
   };
-
-  // Initialize 240 Deep-Space Stars
-  const stars = Array.from({ length: 240 }, () => ({
-    x: (Math.random() - 0.5) * 2200,
-    y: (Math.random() - 0.5) * 2200,
-    r: Math.random() * 1.6 + 0.4,
-    alpha: Math.random() * 0.75 + 0.25,
-    twinkle: Math.random() * Math.PI * 2
-  }));
 
   function seedHistory() {
     state.history = { qber: [], drift: [], grid: [], chsh: [] };
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 45; i++) {
       state.history.qber.push(1.46); state.history.drift.push(0.030);
       state.history.grid.push(0.82); state.history.chsh.push(2.77);
     }
@@ -326,13 +317,7 @@ permission from the copyright holder.
     updateDOM();
   }
 
-  function renewToken() {
-    if (!state.locked) {
-      state.tokenRemaining = 100;
-      document.getElementById('tokenBar').style.background = '#00f0ff';
-      setTimeout(() => { document.getElementById('tokenBar').style.background = '#00e676'; }, 150);
-    }
-  }
+  function renewToken() { if (!state.locked) state.tokenRemaining = 100; }
 
   function toggleGuard() {
     state.guardOpen = !state.guardOpen;
@@ -340,14 +325,11 @@ permission from the copyright holder.
     document.getElementById('leverBtn').disabled = !state.guardOpen;
   }
 
-  function manualTrip() {
-    if (!state.locked) triggerContainment('MANUAL OPERATOR E-BRAKE ENGAGED (+2500 BONUS)');
-  }
+  function manualTrip() { if (!state.locked) triggerContainment('MANUAL OPERATOR E-BRAKE ENGAGED'); }
 
   function triggerContainment(reason) {
     state.locked = true; state.running = false; state.grid = 0.00;
-    state.tripReason = reason;
-    state.score += reason.includes('MANUAL') ? 2500 : 1000;
+    state.tripReason = reason; state.score += 1000;
     document.getElementById('status-pill').textContent = 'CONTAINMENT LOCKED';
     document.getElementById('status-pill').classList.add('locked');
     document.getElementById('gimbalHud').classList.add('airgapped');
@@ -359,49 +341,36 @@ permission from the copyright holder.
   }
 
   function stepPhysics(dt) {
-    state.angle += 0.02;
-    state.starAngle += 0.00045;
-    state.satAngle += 0.014;
+    state.angle += 0.025;
     if (!state.running || state.locked) return;
-
     state.elapsedMs += dt;
     const t = state.elapsedMs;
     const j = (a) => (Math.random() - 0.5) * a;
+    state.tokenRemaining = Math.max(15, state.tokenRemaining - dt * 0.06);
 
-    // Interactive HITL Heartbeat decay (~3.5s window to renew)
-    state.tokenRemaining = Math.max(0, state.tokenRemaining - dt * 0.028);
-    if (state.tokenRemaining <= 0) {
-      triggerContainment('TIER-1 HITL CRYPTO HEARTBEAT TIMEOUT (>100ms)');
-      return;
-    }
-
-    state.qber = +(1.46 + j(0.12)).toFixed(2);
-    state.drift = +(0.030 + j(0.004)).toFixed(3);
+    state.qber = +(1.46 + j(0.1)).toFixed(2);
+    state.drift = +(0.030 + j(0.003)).toFixed(3);
     state.grid = +(0.82 + j(0.02)).toFixed(2);
     state.chsh = +(2.77 + j(0.02)).toFixed(2);
 
-    // Interactive ~2.8-second telemetry ramps so sparklines sweep visibly
-    if (state.wave === 'WAVE_1' && t > 500) {
-      const p = (t - 500) / 2200;
-      state.qber = +(1.46 + p * 4.2).toFixed(2);
-      state.chsh = +(2.77 - p * 0.45).toFixed(2);
-    } else if (state.wave === 'WAVE_2' && t > 500) {
-      const p = (t - 500) / 2200;
-      state.grid = +(0.82 + p * 0.22).toFixed(2);
-    } else if (state.wave === 'WAVE_3' && t > 400) {
-      const p = (t - 400) / 2400;
-      state.qber = +(1.46 + p * 6.5).toFixed(2);
-      state.drift = +(0.030 + p * 0.14).toFixed(3);
-      state.chsh = +(2.77 - p * 0.85).toFixed(2);
-      state.grid = +(0.82 + p * 0.24).toFixed(2);
-    } else if (state.wave === 'WAVE_4' && t > 400) {
-      const r = Math.min(1, (t - 400) / 2600);
+    if (state.wave === 'WAVE_1' && t > 80) {
+      state.qber = +(1.46 + (t - 80) * 0.25).toFixed(2);
+      state.chsh = +(2.77 - (t - 80) * 0.006).toFixed(2);
+    } else if (state.wave === 'WAVE_2' && t > 90) {
+      state.grid = +(0.82 + (t - 90) * 0.0035).toFixed(2);
+    } else if (state.wave === 'WAVE_3' && t > 80) {
+      const f = (t - 80) / 155;
+      state.qber = +(1.46 + f * 40.72).toFixed(2);
+      state.drift = +(0.030 + f * 0.208).toFixed(3);
+      state.chsh = +(2.77 - f * 0.93).toFixed(2);
+      state.grid = +(0.82 + f * 0.55).toFixed(2);
+    } else if (state.wave === 'WAVE_4' && t > 60) {
+      const r = Math.min(1, (t - 60) / 220);
       state.drift = +(0.030 + r * 0.118).toFixed(3);
       state.qber = +(1.46 + r * 3.46).toFixed(2);
       state.grid = +(0.82 + r * 0.17).toFixed(2);
-    } else if (state.wave === 'WAVE_5' && t > 500) {
-      const p = (t - 500) / 2200;
-      state.chsh = +(2.77 - p * 0.85).toFixed(2);
+    } else if (state.wave === 'WAVE_5' && t > 80) {
+      state.chsh = +(2.77 - (t - 80) * 0.006).toFixed(2);
     }
 
     state.history.qber.push(state.qber); state.history.qber.shift();
@@ -426,9 +395,9 @@ permission from the copyright holder.
     document.getElementById('val-grid').textContent = state.grid.toFixed(2) + ' GW';
     document.getElementById('val-chsh').textContent = 'S = ' + state.chsh.toFixed(2);
     document.getElementById('tokenBar').style.width = state.tokenRemaining + '%';
-    drawSpark('chart-qber', state.history.qber, 5.0, 10);
-    drawSpark('chart-drift', state.history.drift, 0.15, 0.22);
-    drawSpark('chart-grid', state.history.grid, 1.0, 1.25);
+    drawSpark('chart-qber', state.history.qber, 5.0, 45);
+    drawSpark('chart-drift', state.history.drift, 0.15, 0.26);
+    drawSpark('chart-grid', state.history.grid, 1.0, 1.5);
     drawSpark('chart-chsh', state.history.chsh, 2.0, 3.0);
   }
 
@@ -449,93 +418,27 @@ permission from the copyright holder.
     ctx.stroke();
   }
 
-  function drawStarfield() {
-    const c = document.getElementById('starfield');
-    if (!c) return;
-    if (c.width !== window.innerWidth || c.height !== window.innerHeight) {
-      c.width = window.innerWidth; c.height = window.innerHeight;
-    }
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, c.width, c.height);
-    const cx = c.width / 2 + state.mouseX * 40;
-    const cy = c.height / 2 + state.mouseY * 40;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(state.starAngle);
-    stars.forEach((s) => {
-      s.twinkle += 0.03;
-      const a = s.alpha * (0.7 + 0.3 * Math.sin(s.twinkle));
-      ctx.fillStyle = `rgba(210, 240, 255, ${a.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
-  }
-
   function drawGimbal() {
     const c = document.getElementById('gimbalCanvas'), ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
     const cx = c.width / 2 + state.mouseX * 25, cy = c.height / 2 + state.mouseY * 25;
-    const mainColor = state.locked ? 'rgba(255,42,75,0.65)' : 'rgba(0,240,255,0.48)';
-
-    // Rotating 3D Gimbal Rings
-    ctx.strokeStyle = mainColor;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = state.locked ? 'rgba(255,42,75,0.65)' : 'rgba(0,240,255,0.5)';
+    ctx.lineWidth = 1.8;
     for (let r = 0; r < 4; r++) {
       ctx.save(); ctx.translate(cx, cy);
       ctx.rotate(state.angle * (r % 2 === 0 ? 1 : -0.7) + r * 0.5);
       ctx.scale(1, 0.42 + r * 0.12);
-      ctx.beginPath(); ctx.arc(0, 0, 72 + r * 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 75 + r * 26, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-    // Outer LEO Satellite Orbit Track
-    const orbitRx = 185, orbitRy = 115;
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
-    ctx.setLineDash([3, 5]);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, orbitRx, orbitRy, -0.18, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // Orbiting Satellite Node Coordinates
-    const tilt = -0.18;
-    const lx = Math.cos(state.satAngle) * orbitRx;
-    const ly = Math.sin(state.satAngle) * orbitRy;
-    const sx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
-    const sy = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-    // Quantum Downlink Telemetry Beam (Satellite -> Optical Bus)
-    ctx.strokeStyle = state.locked ? 'rgba(255, 42, 75, 0.7)' : 'rgba(0, 230, 118, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash(state.locked ? [3, 6] : [6, 3]);
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(cx, cy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // Satellite Solar Wings & Core Node
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(state.satAngle + Math.PI / 2);
-    ctx.fillStyle = '#0ea5e9';
-    ctx.fillRect(-14, -2.5, 10, 5);
-    ctx.fillRect(4, -2.5, 10, 5);
-    ctx.fillStyle = state.locked ? '#ff2a4b' : '#00e676';
-    ctx.beginPath();
-    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    // Live Satellite Node Telemetry Tag
-    ctx.font = 'bold 10px monospace';
-    ctx.fillStyle = state.locked ? '#ff8fa3' : '#7dd3fc';
-    ctx.fillText(LEO-QKD NODE • 540km • QBER ${state.qber.toFixed(2)}%, sx + 12, sy - 8);
-    }
-    async function exportForensicJSON() {
+  }
+
+  async function exportForensicJSON() {
     const report = {
-    project: 'IPDXHUB AI/SI 3-Tier Governance (Phase 4)',
-    qpuValidation: { backend: 'ibm_fez (156Q Heron R2)', jobId: 'dcajg6o6hquc73a7jnng', bellFidelity: '98.54%' },
-    status: state.locked ? 'CONTAINMENT_LOCKED' : 'ACTIVE_AUDIT',
-    tripReason: state.tripReason, timestampUTC: new Date().toISOString(), telemetryTrace: state.blackBox
+      project: 'IPDXHUB AI/SI 3-Tier Governance (Phase 4)',
+      qpuValidation: { backend: 'ibm_fez (156Q Heron R2)', jobId: 'dcajg6o6hquc73a7jnng', bellFidelity: '98.54%' },
+      status: state.locked ? 'CONTAINMENT_LOCKED' : 'ACTIVE_AUDIT',
+      tripReason: state.tripReason, timestampUTC: new Date().toISOString(), telemetryTrace: state.blackBox
     };
     const jsonStr = JSON.stringify(report, null, 2);
     const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
@@ -543,13 +446,16 @@ permission from the copyright holder.
     const blob = new Blob([JSON.stringify({ sha256Digest: sha256, ...report }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = 'IPDXHUB_Forensic_Audit_' + Date.now() + '.json'; a.click();
-    }
-    let last = performance.now();
-    function loop(now) {
+  }
+
+  let last = performance.now();
+  function loop(now) {
     const dt = now - last; last = now;
-    stepPhysics(dt); drawStarfield(); drawGimbal(); requestAnimationFrame(loop);
-    }
-    updateDOM(); requestAnimationFrame(loop);
+    stepPhysics(dt); drawGimbal(); requestAnimationFrame(loop);
+  }
+  updateDOM(); requestAnimationFrame(loop);
+
+
 </script>
 <footer style="text-align:center; padding:8px; font-family:monospace; font-size:0.68rem; color:#64748b; border-top:1px solid rgba(0,240,255,0.18);">
   © 2026 IPDXHUB CLIMATE-STEM SOCIETY & TECHNOLOGY | IPDX Scientific &amp; Engineering Research Division. All Rights Reserved. Provided for read-only evaluation only; unauthorized copying or redistribution is prohibited.
