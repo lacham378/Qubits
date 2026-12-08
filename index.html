@@ -489,6 +489,23 @@ permission from the copyright holder.
     const report = {
       project: 'IPDXHUB AI/SI 3-Tier Governance (Phase 4)',
       qpuValidation: { backend: 'ibm_fez (156Q Heron R2)', jobId: 'dcajg6o6hquc73a7jnng', bellFidelity: '98.54%' },
+
+      status: state.locked ? 'CONTAINMENT_LOCKED' : 'ACTIVE_AUDIT',
+      tripReason: state.tripReason, timestampUTC: new Date().toISOString(), telemetryTrace: state.blackBox
+      };
+      const jsonStr = JSON.stringify(report, null, 2);
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
+      const sha256 = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const blob = new Blob([JSON.stringify({ sha256Digest: sha256, ...report }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'IPDXHUB_Forensic_Audit_' + Date.now() + '.json'; a.click();
+      }
+      let last = performance.now();
+      function loop(now) {
+      const dt = now - last; last = now;
+      stepPhysics(dt); drawGimbal(); requestAnimationFrame(loop);
+      }
+      updateDOM(); requestAnimationFrame(loop);
       
  </script>
   <footer style="text-align:center; padding:8px; font-family:monospace; font-size:0.68rem; color:#64748b; border-top:1px solid rgba(0,240,255,0.18);">
