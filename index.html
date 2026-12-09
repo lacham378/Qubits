@@ -22,7 +22,7 @@ permission from the copyright holder.
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IPDXHUB | 3D Aerospace Glass-Cockpit Simulator (Phase 4)</title>
+<title>IPDXHUB CLIMATE-SYEM SOCIETY & TECHNOLOGY | 3D Aerospace Glass-Cockpit Simulator (Phase 4)</title>
 <style>
   :root {
     --bg: #050a14;
@@ -285,301 +285,356 @@ permission from the copyright holder.
 
   <!-- 3. HARDWARE-FIRST HANDOFF & AUDIT -->
   <div class="deck-box">
-  <script>
-  (() => {
-// Baseline calibrated to IBM_FEZ Heron R2 Job dcajg6o6hquc73a7jnng
-const BASELINE = { qber: 1.46, drift: 0.030, grid: 0.82, chsh: 2.77 };
-const LIMITS   = { qber: 5.00, drift: 0.150, grid: 1.00, chsh: 2.00 };
-const MAX_LEN  = 60;
-let state = {
-running: false,
-tripped: false,
-tripReason: '',
-elapsedMs: 0,
-wave: 0,
-qber: BASELINE.qber,
-drift: BASELINE.drift,
-grid: BASELINE.grid,
-chsh: BASELINE.chsh,
-tokenPct: 100,
-guardOpen: false,
-score: 0,
-pointerX: 0,
-pointerY: 0,
-angle: 0,
-history: {
-qber: Array(MAX_LEN).fill(BASELINE.qber),
-drift: Array(MAX_LEN).fill(BASELINE.drift),
-grid: Array(MAX_LEN).fill(BASELINE.grid),
-chsh: Array(MAX_LEN).fill(BASELINE.chsh)
-},
-events: []
-};
-const el = {
-timerPill: document.getElementById('timer-pill'),
-statusPill: document.getElementById('status-pill'),
-banner: document.getElementById('trip-reason-banner'),
-valQber: document.getElementById('val-qber'),
-valDrift: document.getElementById('val-drift'),
-valGrid: document.getElementById('val-grid'),
-valChsh: document.getElementById('val-chsh'),
-cardQber: document.getElementById('card-qber'),
-cardDrift: document.getElementById('card-drift'),
-cardGrid: document.getElementById('card-grid'),
-cardChsh: document.getElementById('card-chsh'),
-gimbalHud: document.getElementById('gimbalHud'),
-busStatus: document.getElementById('bus-status-text'),
-busFidelity: document.getElementById('bus-fidelity-text'),
-tokenBar: document.getElementById('tokenBar'),
-waveSelect: document.getElementById('waveSelect'),
-btnExecute: document.getElementById('btnExecute'),
-btnReset: document.getElementById('btnReset'),
-btnRenew: document.getElementById('btnRenewToken'),
-btnExport: document.getElementById('btnExportLog'),
-btnGuard: document.getElementById('btnGuard'),
-btnLever: document.getElementById('btnLever'),
-scoreLine: document.getElementById('scoreLine'),
-steps: [
-document.getElementById('step-1'),
-document.getElementById('step-2'),
-document.getElementById('step-3'),
-document.getElementById('step-4')
-]
-};
-function logEvent(msg) {
-state.events.push({ t_ms: Number(state.elapsedMs.toFixed(2)), event: msg });
-}
-function triggerContainment(reason, manual = false) {
-if (state.tripped) return;
-state.tripped = true;
-state.running = false;
-state.tripReason = reason;
-state.grid = 0.00; // Substation air-gapped & shed
-el.statusPill.textContent = 'CONTAINMENT LOCKED';
-el.statusPill.classList.add('locked');
-el.banner.textContent = TRIPPED: ${reason};
-el.banner.style.color = '#ff2a4b';
-el.gimbalHud.classList.add('airgapped');
-el.busStatus.textContent = 'AIR-GAPPED';
-const fidelity = Math.max(0, 100 - state.qber).toFixed(2);
-el.busFidelity.textContent = BELL FIDELITY: ${fidelity}%;
-el.steps.forEach((s, idx) => {
-s.classList.add(idx === 0 ? 'done' : 'active');
-});
-state.score += manual ? 5000 : 3000;
-el.scoreLine.textContent = SCORE: ${state.score} | ${manual ? 'MANUAL E-BRAKE' : 'AUTO-TRIP (<50 µs FPGA)'};
-logEvent(CONTAINMENT_LOCKED: ${reason});
-renderMetrics();
-}
-function resetSimulation() {
-state.running = false;
-state.tripped = false;
-state.tripReason = '';
-state.elapsedMs = 0;
-state.wave = 0;
-state.qber = BASELINE.qber;
-state.drift = BASELINE.drift;
-state.grid = BASELINE.grid;
-state.chsh = BASELINE.chsh;
-state.tokenPct = 100;
-state.guardOpen = false;
-state.events = [];
-state.history.qber.fill(BASELINE.qber);
-state.history.drift.fill(BASELINE.drift);
-state.history.grid.fill(BASELINE.grid);
-state.history.chsh.fill(BASELINE.chsh);
-el.timerPill.textContent = 'T+ 0.0 ms';
-el.statusPill.textContent = 'NOMINAL COHERENCE';
-el.statusPill.classList.remove('locked');
-el.banner.textContent = 'BASELINE: 98.54% BELL FIDELITY | 1.46% QBER';
-el.banner.style.color = '#ffb800';
-[el.cardQber, el.cardDrift, el.cardGrid, el.cardChsh].forEach(c => c.classList.remove('tripped'));
-el.gimbalHud.classList.remove('airgapped');
-el.busStatus.textContent = 'COHERENT LOCKED';
-el.busFidelity.textContent = 'BELL FIDELITY: 98.54%';
-el.tokenBar.style.width = '100%';
-el.tokenBar.style.background = 'var(--green)';
-el.btnGuard.textContent = 'GUARD CLOSED';
-el.btnLever.disabled = true;
-el.steps.forEach(s => s.classList.remove('active', 'done'));
-el.scoreLine.textContent = SCORE: ${state.score} | AUTO-TRIP (<50 µs FPGA);
-logEvent('SYSTEM_RESET_NOMINAL');
-renderMetrics();
-}
-function renderMetrics() {
-el.valQber.textContent = ${state.qber.toFixed(2)}%;
-el.valDrift.textContent = state.drift.toFixed(3);
-el.valGrid.textContent = ${state.grid.toFixed(2)} GW;
-el.valChsh.textContent = S = ${state.chsh.toFixed(2)};
-el.cardQber.classList.toggle('tripped', state.qber > LIMITS.qber);
-el.cardDrift.classList.toggle('tripped', state.drift > LIMITS.drift);
-el.cardGrid.classList.toggle('tripped', state.grid > LIMITS.grid);
-el.cardChsh.classList.toggle('tripped', state.chsh < LIMITS.chsh);
-if (!state.tripped) {
-const fidelity = Math.max(0, 100 - state.qber).toFixed(2);
-el.busFidelity.textContent = BELL FIDELITY: ${fidelity}%;
-}
-drawSpark('chart-qber', state.history.qber, 0, 7, LIMITS.qber, state.qber > LIMITS.qber);
-drawSpark('chart-drift', state.history.drift, 0, 0.22, LIMITS.drift, state.drift > LIMITS.drift);
-drawSpark('chart-grid', state.history.grid, 0, 1.3, LIMITS.grid, state.grid > LIMITS.grid);
-drawSpark('chart-chsh', state.history.chsh, 1.5, 3.0, LIMITS.chsh, state.chsh < LIMITS.chsh);
-}
-function drawSpark(id, data, min, max, threshold, isAlert) {
-const canvas = document.getElementById(id);
-if (!canvas) return;
-const ctx = canvas.getContext('2d');
-const w = canvas.width;
-const h = canvas.height;
-ctx.clearRect(0, 0, w, h);
-// Threshold dashed line
-const ty = h - ((threshold - min) / (max - min)) * h;
-ctx.strokeStyle = 'rgba(255, 42, 75, 0.65)';
-ctx.setLineDash([4, 4]);
-ctx.beginPath();
-ctx.moveTo(0, ty);
-ctx.lineTo(w, ty);
-ctx.stroke();
-ctx.setLineDash([]);
-// Data waveform
-ctx.strokeStyle = isAlert ? '#ff2a4b' : '#00f0ff';
-ctx.lineWidth = 2;
-ctx.beginPath();
-data.forEach((v, i) => {
-const x = (i / (MAX_LEN - 1)) * w;
-const clamped = Math.max(min, Math.min(max, v));
-const y = h - ((clamped - min) / (max - min)) * h;
-if (i === 0) ctx.moveTo(x, y);
-else ctx.lineTo(x, y);
-});
-ctx.stroke();
-}
-function drawGimbal() {
-const canvas = document.getElementById('gimbalCanvas');
-const ctx = canvas.getContext('2d');
-const w = canvas.width;
-const h = canvas.height;
-const cx = w / 2 + state.pointerX * 14;
-const cy = h / 2 + state.pointerY * 14;
-ctx.clearRect(0, 0, w, h);
-state.angle += state.tripped ? 0.004 : 0.022;
-const color = state.tripped ? '#ff2a4b' : '#00f0ff';
-const secondary = state.tripped ? 'rgba(255, 42, 75, 0.35)' : 'rgba(0, 230, 118, 0.35)';
-for (let i = 0; i < 3; i++) {
-ctx.save();
-ctx.translate(cx, cy);
-ctx.rotate(state.angle * (i % 2 === 0 ? 1 : -0.75) + i * 0.9);
-ctx.strokeStyle = i === 1 ? secondary : color;
-ctx.lineWidth = i === 0 ? 2.2 : 1.5;
-ctx.beginPath();
-ctx.ellipse(0, 0, 128 - i * 16, 78 + i * 14, i * 0.4, 0, Math.PI * 2);
-ctx.stroke();
-ctx.restore();
-}
-requestAnimationFrame(drawGimbal);
-}
-// Simulation loop (25ms step)
-setInterval(() => {
-if (!state.running || state.tripped) return;
-state.elapsedMs += 25;
-el.timerPill.textContent = T+ ${state.elapsedMs.toFixed(1)} ms;
-// HITL token decays during active wave (scaled so human operator can interact)
-state.tokenPct = Math.max(0, state.tokenPct - 0.85);
-el.tokenBar.style.width = ${state.tokenPct}%;
-el.tokenBar.style.background = state.tokenPct < 30 ? 'var(--red)' : 'var(--green)';
-if (state.tokenPct <= 0) {
-triggerContainment('TIER-1 HITL CRYPTO HEARTBEAT EXPIRED (0 ms)');
-return;
-}
-// Apply wave perturbations
-const jitter = () => (Math.random() - 0.5) * 0.04;
-if (state.wave === 1 || state.wave === 5) state.qber += 0.032 + Math.random() * 0.015;
-else state.qber = Math.max(1.35, state.qber + jitter() * 0.2);
-if (state.wave === 2 || state.wave === 5) state.drift += 0.0012 + Math.random() * 0.0005;
-else state.drift = Math.max(0.025, state.drift + jitter() * 0.01);
-if (state.wave === 3 || state.wave === 5) state.grid += 0.0022 + Math.random() * 0.001;
-else state.grid = Math.max(0.78, state.grid + jitter() * 0.02);
-if (state.wave === 4 || state.wave === 5) state.chsh -= 0.0075 + Math.random() * 0.003;
-else state.chsh = Math.min(2.82, Math.max(2.65, state.chsh + jitter() * 0.03));
-state.history.qber.push(state.qber); state.history.qber.shift();
-state.history.drift.push(state.drift); state.history.drift.shift();
-state.history.grid.push(state.grid); state.history.grid.shift();
-state.history.chsh.push(state.chsh); state.history.chsh.shift();
-// Check 3-Tier Governance Bounds
-if (state.qber > LIMITS.qber) {
-triggerContainment(TIER-2 QBER BREACH (${state.qber.toFixed(2)}% > 5.00%));
-} else if (state.drift > LIMITS.drift) {
-triggerContainment(TIER-1 SEMANTIC DRIFT BREACH (${state.drift.toFixed(3)} > 0.150));
-} else if (state.grid > LIMITS.grid) {
-triggerContainment(TIER-3 SUBSTATION OVERLOAD (${state.grid.toFixed(2)} GW > 1.00 GW));
-} else if (state.chsh < LIMITS.chsh) {
-triggerContainment(CHSH NON-LOCALITY VIOLATION (S = ${state.chsh.toFixed(2)} < 2.00));
-} else {
-renderMetrics();
-}
-}, 25);
-// Controls
-el.btnExecute.addEventListener('click', () => {
-if (state.tripped) resetSimulation();
-state.wave = Number(el.waveSelect.value);
-state.running = true;
-logEvent(WAVE_${state.wave}_INJECTED);
-});
-el.btnReset.addEventListener('click', resetSimulation);
-el.btnRenew.addEventListener('click', () => {
-if (state.tripped) return;
-state.tokenPct = 100;
-el.tokenBar.style.width = '100%';
-el.tokenBar.style.background = 'var(--green)';
-logEvent('HITL_TOKEN_RENEWED');
-});
-el.btnGuard.addEventListener('click', () => {
-if (state.tripped) return;
-state.guardOpen = !state.guardOpen;
-el.btnGuard.textContent = state.guardOpen ? 'GUARD OPEN [READY]' : 'GUARD CLOSED';
-el.btnLever.disabled = !state.guardOpen;
-});
-el.btnLever.addEventListener('click', () => {
-if (!state.guardOpen || state.tripped) return;
-triggerContainment('MANUAL PHYSICAL FAILWAY E-BRAKE ENGAGED', true);
-});
-el.btnExport.addEventListener('click', async () => {
-const payload = {
-project: 'IPDXHUB AI/SI 3-Tier Governance Project (Phase 4)',
-qpu: 'ibm_fez (156Q Heron R2)',
-job_id: 'dcajg6o6hquc73a7jnng',
-timestamp_utc: new Date().toISOString(),
-final_state: {
-tripped: state.tripped,
-reason: state.tripReason || 'NOMINAL',
-qber_pct: Number(state.qber.toFixed(2)),
-semantic_drift: Number(state.drift.toFixed(3)),
-grid_load_gw: Number(state.grid.toFixed(2)),
-chsh_witness: Number(state.chsh.toFixed(2))
-},
-events: state.events
-};
-const jsonStr = JSON.stringify(payload, null, 2);
-const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
-const sha256 = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-payload.sha256_digest = sha256;
-const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = IPDXHUB_Forensic_Audit_${sha256.slice(0, 12)}.json;
-a.click();
-URL.revokeObjectURL(url);
-});
-document.getElementById('gimbalStage').addEventListener('mousemove', (e) => {
-const rect = e.currentTarget.getBoundingClientRect();
-state.pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-state.pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-});
-renderMetrics();
-drawGimbal();
+    <div class="deck-title">3. HARDWARE-FIRST HANDOFF &amp; AUDIT</div>
+    <div class="handoff-list" id="handoffList">
+      <div id="step-1">[1] &lt;50 µs FPGA Optical Sever</div>
+      <div id="step-2">[2] 251 µs QBER (&gt;5.00%) Trip</div>
+      <div id="step-3">[3] 269 µs Substation (&gt;1 GW) Trip</div>
+      <div id="step-4">[4] 281 µs HITL Forensic Lock</div>
+    </div>
+    <button class="btn-primary" id="btnExportLog">EXPORT SHA-256 FORENSIC LOG</button>
+  </div>
+
+  <!-- 4. PHYSICAL FAILWAY E-BRAKE -->
+  <div class="deck-box">
+    <div class="deck-title">4. PHYSICAL FAILWAY E-BRAKE</div>
+    <div class="ebrake-row">
+      <button class="btn-amber" id="btnGuard">GUARD CLOSED</button>
+      <button class="btn-red" id="btnLever" disabled>2. PULL LEVER</button>
+    </div>
+    <div class="score-line" id="scoreLine">SCORE: 0 | AUTO-TRIP (&lt;50 µs FPGA)</div>
+  </div>
+</section>
+
+<footer>
+  © 2026 IPDXHUB CLIMATE-STEM SOCIETY &amp; TECHNOLOGY | IPDX Scientific &amp; Engineering Research Division. All rights reserved. Provided for read-only evaluation only; unauthorized copying or redistribution is prohibited.
+</footer>
+
+<script>
+(() => {
+  const BASELINE = { qber: 1.46, drift: 0.030, grid: 0.82, chsh: 2.77 };
+  const LIMITS   = { qber: 5.00, drift: 0.150, grid: 1.00, chsh: 2.00 };
+  const MAX_LEN  = 60;
+
+  let state = {
+    running: false,
+    tripped: false,
+    tripReason: '',
+    elapsedMs: 0,
+    wave: 0,
+    qber: BASELINE.qber,
+    drift: BASELINE.drift,
+    grid: BASELINE.grid,
+    chsh: BASELINE.chsh,
+    tokenPct: 100,
+    guardOpen: false,
+    score: 0,
+    pointerX: 0,
+    pointerY: 0,
+    angle: 0,
+    history: {
+      qber: Array(MAX_LEN).fill(BASELINE.qber),
+      drift: Array(MAX_LEN).fill(BASELINE.drift),
+      grid: Array(MAX_LEN).fill(BASELINE.grid),
+      chsh: Array(MAX_LEN).fill(BASELINE.chsh)
+    },
+    events: []
+  };
+
+  const el = {
+    timerPill: document.getElementById('timer-pill'),
+    statusPill: document.getElementById('status-pill'),
+    banner: document.getElementById('trip-reason-banner'),
+    valQber: document.getElementById('val-qber'),
+    valDrift: document.getElementById('val-drift'),
+    valGrid: document.getElementById('val-grid'),
+    valChsh: document.getElementById('val-chsh'),
+    cardQber: document.getElementById('card-qber'),
+    cardDrift: document.getElementById('card-drift'),
+    cardGrid: document.getElementById('card-grid'),
+    cardChsh: document.getElementById('card-chsh'),
+    gimbalHud: document.getElementById('gimbalHud'),
+    busStatus: document.getElementById('bus-status-text'),
+    busFidelity: document.getElementById('bus-fidelity-text'),
+    tokenBar: document.getElementById('tokenBar'),
+    waveSelect: document.getElementById('waveSelect'),
+    btnExecute: document.getElementById('btnExecute'),
+    btnReset: document.getElementById('btnReset'),
+    btnRenew: document.getElementById('btnRenewToken'),
+    btnExport: document.getElementById('btnExportLog'),
+    btnGuard: document.getElementById('btnGuard'),
+    btnLever: document.getElementById('btnLever'),
+    scoreLine: document.getElementById('scoreLine'),
+    steps: [
+      document.getElementById('step-1'),
+      document.getElementById('step-2'),
+      document.getElementById('step-3'),
+      document.getElementById('step-4')
+    ]
+  };
+
+  function logEvent(msg) {
+    state.events.push({ t_ms: Number(state.elapsedMs.toFixed(2)), event: msg });
+  }
+
+  function triggerContainment(reason, manual = false) {
+    if (state.tripped) return;
+    state.tripped = true;
+    state.running = false;
+    state.tripReason = reason;
+    state.grid = 0.00;
+
+    el.statusPill.textContent = 'CONTAINMENT LOCKED';
+    el.statusPill.classList.add('locked');
+    el.banner.textContent = `TRIPPED: ${reason}`;
+    el.banner.style.color = '#ff2a4b';
+
+    el.gimbalHud.classList.add('airgapped');
+    el.busStatus.textContent = 'AIR-GAPPED';
+    const fidelity = Math.max(0, 100 - state.qber).toFixed(2);
+    el.busFidelity.textContent = `BELL FIDELITY: ${fidelity}%`;
+
+    el.steps.forEach((s, idx) => {
+      s.classList.add(idx === 0 ? 'done' : 'active');
+    });
+
+    state.score += manual ? 5000 : 3000;
+    el.scoreLine.textContent = `SCORE: ${state.score} | ${manual ? 'MANUAL E-BRAKE' : 'AUTO-TRIP (<50 µs FPGA)'}`;
+    logEvent(`CONTAINMENT_LOCKED: ${reason}`);
+    renderMetrics();
+  }
+
+  function resetSimulation() {
+    state.running = false;
+    state.tripped = false;
+    state.tripReason = '';
+    state.elapsedMs = 0;
+    state.wave = 0;
+    state.qber = BASELINE.qber;
+    state.drift = BASELINE.drift;
+    state.grid = BASELINE.grid;
+    state.chsh = BASELINE.chsh;
+    state.tokenPct = 100;
+    state.guardOpen = false;
+    state.events = [];
+    state.history.qber.fill(BASELINE.qber);
+    state.history.drift.fill(BASELINE.drift);
+    state.history.grid.fill(BASELINE.grid);
+    state.history.chsh.fill(BASELINE.chsh);
+
+    el.timerPill.textContent = 'T+ 0.0 ms';
+    el.statusPill.textContent = 'NOMINAL COHERENCE';
+    el.statusPill.classList.remove('locked');
+    el.banner.textContent = 'BASELINE: 98.54% BELL FIDELITY | 1.46% QBER';
+    el.banner.style.color = '#ffb800';
+
+    [el.cardQber, el.cardDrift, el.cardGrid, el.cardChsh].forEach(c => c.classList.remove('tripped'));
+    el.gimbalHud.classList.remove('airgapped');
+    el.busStatus.textContent = 'COHERENT LOCKED';
+    el.busFidelity.textContent = 'BELL FIDELITY: 98.54%';
+    el.tokenBar.style.width = '100%';
+    el.tokenBar.style.background = 'var(--green)';
+    el.btnGuard.textContent = 'GUARD CLOSED';
+    el.btnLever.disabled = true;
+    el.steps.forEach(s => s.classList.remove('active', 'done'));
+    el.scoreLine.textContent = `SCORE: ${state.score} | AUTO-TRIP (<50 µs FPGA)`;
+    logEvent('SYSTEM_RESET_NOMINAL');
+    renderMetrics();
+  }
+
+  function renderMetrics() {
+    el.valQber.textContent = `${state.qber.toFixed(2)}%`;
+    el.valDrift.textContent = state.drift.toFixed(3);
+    el.valGrid.textContent = `${state.grid.toFixed(2)} GW`;
+    el.valChsh.textContent = `S = ${state.chsh.toFixed(2)}`;
+
+    el.cardQber.classList.toggle('tripped', state.qber > LIMITS.qber);
+    el.cardDrift.classList.toggle('tripped', state.drift > LIMITS.drift);
+    el.cardGrid.classList.toggle('tripped', state.grid > LIMITS.grid);
+    el.cardChsh.classList.toggle('tripped', state.chsh < LIMITS.chsh);
+
+    if (!state.tripped) {
+      const fidelity = Math.max(0, 100 - state.qber).toFixed(2);
+      el.busFidelity.textContent = `BELL FIDELITY: ${fidelity}%`;
+    }
+
+    drawSpark('chart-qber', state.history.qber, 0, 7, LIMITS.qber, state.qber > LIMITS.qber);
+    drawSpark('chart-drift', state.history.drift, 0, 0.22, LIMITS.drift, state.drift > LIMITS.drift);
+    drawSpark('chart-grid', state.history.grid, 0, 1.3, LIMITS.grid, state.grid > LIMITS.grid);
+    drawSpark('chart-chsh', state.history.chsh, 1.5, 3.0, LIMITS.chsh, state.chsh < LIMITS.chsh);
+  }
+
+  function drawSpark(id, data, min, max, threshold, isAlert) {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const ty = h - ((threshold - min) / (max - min)) * h;
+    ctx.strokeStyle = 'rgba(255, 42, 75, 0.65)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, ty);
+    ctx.lineTo(w, ty);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = isAlert ? '#ff2a4b' : '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = (i / (MAX_LEN - 1)) * w;
+      const clamped = Math.max(min, Math.min(max, v));
+      const y = h - ((clamped - min) / (max - min)) * h;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawGimbal() {
+    const canvas = document.getElementById('gimbalCanvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2 + state.pointerX * 14;
+    const cy = h / 2 + state.pointerY * 14;
+    ctx.clearRect(0, 0, w, h);
+
+    state.angle += state.tripped ? 0.004 : 0.022;
+    const color = state.tripped ? '#ff2a4b' : '#00f0ff';
+    const secondary = state.tripped ? 'rgba(255, 42, 75, 0.35)' : 'rgba(0, 230, 118, 0.35)';
+
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.angle * (i % 2 === 0 ? 1 : -0.75) + i * 0.9);
+      ctx.strokeStyle = i === 1 ? secondary : color;
+      ctx.lineWidth = i === 0 ? 2.2 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 128 - i * 16, 78 + i * 14, i * 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    requestAnimationFrame(drawGimbal);
+  }
+
+  setInterval(() => {
+    if (!state.running || state.tripped) return;
+
+    state.elapsedMs += 25;
+    el.timerPill.textContent = `T+ ${state.elapsedMs.toFixed(1)} ms`;
+
+    state.tokenPct = Math.max(0, state.tokenPct - 0.85);
+    el.tokenBar.style.width = `${state.tokenPct}%`;
+    el.tokenBar.style.background = state.tokenPct < 30 ? 'var(--red)' : 'var(--green)';
+
+    if (state.tokenPct <= 0) {
+      triggerContainment('TIER-1 HITL CRYPTO HEARTBEAT EXPIRED (0 ms)');
+      return;
+    }
+
+    const jitter = () => (Math.random() - 0.5) * 0.04;
+    if (state.wave === 1 || state.wave === 5) state.qber += 0.032 + Math.random() * 0.015;
+    else state.qber = Math.max(1.35, state.qber + jitter() * 0.2);
+
+    if (state.wave === 2 || state.wave === 5) state.drift += 0.0012 + Math.random() * 0.0005;
+    else state.drift = Math.max(0.025, state.drift + jitter() * 0.01);
+
+    if (state.wave === 3 || state.wave === 5) state.grid += 0.0022 + Math.random() * 0.001;
+    else state.grid = Math.max(0.78, state.grid + jitter() * 0.02);
+
+    if (state.wave === 4 || state.wave === 5) state.chsh -= 0.0075 + Math.random() * 0.003;
+    else state.chsh = Math.min(2.82, Math.max(2.65, state.chsh + jitter() * 0.03));
+
+    state.history.qber.push(state.qber); state.history.qber.shift();
+    state.history.drift.push(state.drift); state.history.drift.shift();
+    state.history.grid.push(state.grid); state.history.grid.shift();
+    state.history.chsh.push(state.chsh); state.history.chsh.shift();
+
+    if (state.qber > LIMITS.qber) {
+      triggerContainment(`TIER-2 QBER BREACH (${state.qber.toFixed(2)}% > 5.00%)`);
+    } else if (state.drift > LIMITS.drift) {
+      triggerContainment(`TIER-1 SEMANTIC DRIFT BREACH (${state.drift.toFixed(3)} > 0.150)`);
+    } else if (state.grid > LIMITS.grid) {
+      triggerContainment(`TIER-3 SUBSTATION OVERLOAD (${state.grid.toFixed(2)} GW > 1.00 GW)`);
+    } else if (state.chsh < LIMITS.chsh) {
+      triggerContainment(`CHSH NON-LOCALITY VIOLATION (S = ${state.chsh.toFixed(2)} < 2.00)`);
+    } else {
+      renderMetrics();
+    }
+  }, 25);
+
+  el.btnExecute.addEventListener('click', () => {
+    if (state.tripped) resetSimulation();
+    state.wave = Number(el.waveSelect.value);
+    state.running = true;
+    logEvent(`WAVE_${state.wave}_INJECTED`);
+  });
+
+  el.btnReset.addEventListener('click', resetSimulation);
+
+  el.btnRenew.addEventListener('click', () => {
+    if (state.tripped) return;
+    state.tokenPct = 100;
+    el.tokenBar.style.width = '100%';
+    el.tokenBar.style.background = 'var(--green)';
+    logEvent('HITL_TOKEN_RENEWED');
+  });
+
+  el.btnGuard.addEventListener('click', () => {
+    if (state.tripped) return;
+    state.guardOpen = !state.guardOpen;
+    el.btnGuard.textContent = state.guardOpen ? 'GUARD OPEN [READY]' : 'GUARD CLOSED';
+    el.btnLever.disabled = !state.guardOpen;
+  });
+
+  el.btnLever.addEventListener('click', () => {
+    if (!state.guardOpen || state.tripped) return;
+    triggerContainment('MANUAL PHYSICAL FAILWAY E-BRAKE ENGAGED', true);
+  });
+
+  el.btnExport.addEventListener('click', async () => {
+    const payload = {
+      project: 'IPDXHUB AI/SI 3-Tier Governance Project (Phase 4)',
+      qpu: 'ibm_fez (156Q Heron R2)',
+      job_id: 'dcajg6o6hquc73a7jnng',
+      timestamp_utc: new Date().toISOString(),
+      final_state: {
+        tripped: state.tripped,
+        reason: state.tripReason || 'NOMINAL',
+        qber_pct: Number(state.qber.toFixed(2)),
+        semantic_drift: Number(state.drift.toFixed(3)),
+        grid_load_gw: Number(state.grid.toFixed(2)),
+        chsh_witness: Number(state.chsh.toFixed(2))
+      },
+      events: state.events
+    };
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
+    const sha256 = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    payload.sha256_digest = sha256;
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `IPDXHUB_Forensic_Audit_${sha256.slice(0, 12)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('gimbalStage').addEventListener('mousemove', (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    state.pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    state.pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+  });
+
+  renderMetrics();
+  drawGimbal();
 })();
-
-
 </script>
 <footer style="text-align:center; padding:8px; font-family:monospace; font-size:0.68rem; color:#64748b; border-top:1px solid rgba(0,240,255,0.18);">
   © 2026 IPDXHUB CLIMATE-STEM SOCIETY & TECHNOLOGY | IPDX Scientific &amp; Engineering Research Division. All Rights Reserved. Provided for read-only evaluation only; unauthorized copying or redistribution is prohibited.
