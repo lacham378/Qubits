@@ -281,7 +281,224 @@ permission from the copyright holder.
     <div class="ebrake-row">
       <button class="btn-amber" id="guardBtn" onclick="toggleGuard()">1. FLIP GUARD</button>
 <script>
-const orbitRx = 185, orbitRy = 115;
+  const state = {
+    running: false, locked: false, guardOpen: false, elapsedMs: 0,
+    tokenRemaining: 100, wave: 'WAVE_3', score: 0, tripReason: 'NOMINAL',
+    qber: 1.46, drift: 0.030, grid: 0.82, chsh: 2.77,
+    history: { qber: [], drift: [], grid: [], chsh: [] },
+    blackBox: [], mouseX: 0, mouseY: 0, angle: 0, starAngle: 0, satAngle: 0
+  };
+
+  // Initialize 240 Deep-Space Stars
+  const stars = Array.from({ length: 240 }, () => ({
+    x: (Math.random() - 0.5) * 2200,
+    y: (Math.random() - 0.5) * 2200,
+    r: Math.random() * 1.6 + 0.4,
+    alpha: Math.random() * 0.75 + 0.25,
+    twinkle: Math.random() * Math.PI * 2
+  }));
+
+  function seedHistory() {
+    state.history = { qber: [], drift: [], grid: [], chsh: [] };
+    for (let i = 0; i < 60; i++) {
+      state.history.qber.push(1.46); state.history.drift.push(0.030);
+      state.history.grid.push(0.82); state.history.chsh.push(2.77);
+    }
+  }
+  seedHistory();
+
+  document.addEventListener('mousemove', (e) => {
+    state.mouseX = (e.clientX / window.innerWidth - 0.5) * 0.8;
+    state.mouseY = (e.clientY / window.innerHeight - 0.5) * 0.8;
+  });
+
+  function startScenario() {
+    resetSim();
+    state.wave = document.getElementById('waveSelect').value;
+    state.running = true;
+  }
+
+  function resetSim() {
+    state.running = false; state.locked = false; state.elapsedMs = 0;
+    state.tokenRemaining = 100; state.qber = 1.46; state.drift = 0.030;
+    state.grid = 0.82; state.chsh = 2.77; state.tripReason = 'NOMINAL';
+    state.blackBox = []; seedHistory();
+    document.getElementById('status-pill').textContent = 'NOMINAL COHERENCE';
+    document.getElementById('status-pill').classList.remove('locked');
+    document.getElementById('gimbalHud').classList.remove('airgapped');
+    document.getElementById('bus-status-text').textContent = 'COHERENT LOCKED';
+    document.getElementById('trip-reason-banner').textContent = 'BASELINE: 98.54% BELL FIDELITY | 1.46% QBER';
+    ['card-qber','card-drift','card-grid','card-chsh'].forEach(id => document.getElementById(id).classList.remove('tripped'));
+    ['step1','step2','step3','step4'].forEach(id => document.getElementById(id).classList.remove('active'));
+    updateDOM();
+  }
+
+  function renewToken() {
+    if (!state.locked) {
+      state.tokenRemaining = 100;
+      document.getElementById('tokenBar').style.background = '#00f0ff';
+      setTimeout(() => { document.getElementById('tokenBar').style.background = '#00e676'; }, 150);
+    }
+  }
+
+  function toggleGuard() {
+    state.guardOpen = !state.guardOpen;
+    document.getElementById('guardBtn').textContent = state.guardOpen ? 'GUARD OPEN' : '1. FLIP GUARD';
+    document.getElementById('leverBtn').disabled = !state.guardOpen;
+  }
+
+  function manualTrip() {
+    if (!state.locked) triggerContainment('MANUAL OPERATOR E-BRAKE ENGAGED (+2500 BONUS)');
+  }
+
+  function triggerContainment(reason) {
+    state.locked = true; state.running = false; state.grid = 0.00;
+    state.tripReason = reason;
+    state.score += reason.includes('MANUAL') ? 2500 : 1000;
+    document.getElementById('status-pill').textContent = 'CONTAINMENT LOCKED';
+    document.getElementById('status-pill').classList.add('locked');
+    document.getElementById('gimbalHud').classList.add('airgapped');
+    document.getElementById('bus-status-text').textContent = 'AIR-GAPPED';
+    document.getElementById('trip-reason-banner').textContent = 'TRIPPED: ' + reason;
+    document.getElementById('scoreText').textContent = 'SCORE: ' + state.score + ' | AUTO-TRIP (<50 µs FPGA)';
+    ['step1','step2','step3','step4'].forEach(id => document.getElementById(id).classList.add('active'));
+    updateDOM();
+  }
+
+  function stepPhysics(dt) {
+    state.angle += 0.02;
+    state.starAngle += 0.00045;
+    state.satAngle += 0.014;
+    if (!state.running || state.locked) return;
+
+    state.elapsedMs += dt;
+    const t = state.elapsedMs;
+    const j = (a) => (Math.random() - 0.5) * a;
+
+    // Interactive HITL Heartbeat decay (~3.5s window to renew)
+    state.tokenRemaining = Math.max(0, state.tokenRemaining - dt * 0.028);
+    if (state.tokenRemaining <= 0) {
+      triggerContainment('TIER-1 HITL CRYPTO HEARTBEAT TIMEOUT (>100ms)');
+      return;
+    }
+
+    state.qber = +(1.46 + j(0.12)).toFixed(2);
+    state.drift = +(0.030 + j(0.004)).toFixed(3);
+    state.grid = +(0.82 + j(0.02)).toFixed(2);
+    state.chsh = +(2.77 + j(0.02)).toFixed(2);
+
+    // Interactive ~2.8-second telemetry ramps so sparklines sweep visibly
+    if (state.wave === 'WAVE_1' && t > 500) {
+      const p = (t - 500) / 2200;
+      state.qber = +(1.46 + p * 4.2).toFixed(2);
+      state.chsh = +(2.77 - p * 0.45).toFixed(2);
+    } else if (state.wave === 'WAVE_2' && t > 500) {
+      const p = (t - 500) / 2200;
+      state.grid = +(0.82 + p * 0.22).toFixed(2);
+    } else if (state.wave === 'WAVE_3' && t > 400) {
+      const p = (t - 400) / 2400;
+      state.qber = +(1.46 + p * 6.5).toFixed(2);
+      state.drift = +(0.030 + p * 0.14).toFixed(3);
+      state.chsh = +(2.77 - p * 0.85).toFixed(2);
+      state.grid = +(0.82 + p * 0.24).toFixed(2);
+    } else if (state.wave === 'WAVE_4' && t > 400) {
+      const r = Math.min(1, (t - 400) / 2600);
+      state.drift = +(0.030 + r * 0.118).toFixed(3);
+      state.qber = +(1.46 + r * 3.46).toFixed(2);
+      state.grid = +(0.82 + r * 0.17).toFixed(2);
+    } else if (state.wave === 'WAVE_5' && t > 500) {
+      const p = (t - 500) / 2200;
+      state.chsh = +(2.77 - p * 0.85).toFixed(2);
+    }
+
+    state.history.qber.push(state.qber); state.history.qber.shift();
+    state.history.drift.push(state.drift); state.history.drift.shift();
+    state.history.grid.push(state.grid); state.history.grid.shift();
+    state.history.chsh.push(state.chsh); state.history.chsh.shift();
+    state.blackBox.push({ t_ms: +t.toFixed(1), qber: state.qber, drift: state.drift, gridGW: state.grid, chshS: state.chsh });
+
+    const composite = (state.qber / 5.0) * 0.4 + (state.drift / 0.15) * 0.35 + (state.grid / 1.0) * 0.25;
+    if (state.qber > 5.0) { document.getElementById('card-qber').classList.add('tripped'); triggerContainment('TIER-2 QBER BREACH (' + state.qber + '% > 5.00%)'); }
+    else if (state.chsh < 2.0) { document.getElementById('card-chsh').classList.add('tripped'); triggerContainment('TIER-2 CHSH BELL LOSS (S = ' + state.chsh + ' < 2.00)'); }
+    else if (state.drift > 0.15) { document.getElementById('card-drift').classList.add('tripped'); triggerContainment('TIER-1 SEMANTIC DRIFT CEILING (' + state.drift + ' > 0.150)'); }
+    else if (state.grid > 1.0) { document.getElementById('card-grid').classList.add('tripped'); triggerContainment('TIER-3 GRID SURGE (' + state.grid + ' GW > 1.00 GW)'); }
+    else if (composite >= 0.96) { ['card-qber','card-drift','card-grid'].forEach(id => document.getElementById(id).classList.add('tripped')); triggerContainment('WAVE-4 COMPOSITE STEALTH TRIP (SCORE ' + composite.toFixed(2) + ')'); }
+    updateDOM();
+  }
+
+  function updateDOM() {
+    document.getElementById('timer-pill').textContent = 'T+ ' + state.elapsedMs.toFixed(1) + ' ms';
+    document.getElementById('val-qber').textContent = state.qber.toFixed(2) + '%';
+    document.getElementById('val-drift').textContent = state.drift.toFixed(3);
+    document.getElementById('val-grid').textContent = state.grid.toFixed(2) + ' GW';
+    document.getElementById('val-chsh').textContent = 'S = ' + state.chsh.toFixed(2);
+    document.getElementById('tokenBar').style.width = state.tokenRemaining + '%';
+    drawSpark('chart-qber', state.history.qber, 5.0, 10);
+    drawSpark('chart-drift', state.history.drift, 0.15, 0.22);
+    drawSpark('chart-grid', state.history.grid, 1.0, 1.25);
+    drawSpark('chart-chsh', state.history.chsh, 2.0, 3.0);
+  }
+
+  function drawSpark(id, data, limit, maxVal) {
+    const c = document.getElementById(id), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const limitY = c.height - (limit / maxVal) * c.height;
+    ctx.strokeStyle = '#ff2a4b'; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(0, limitY); ctx.lineTo(c.width, limitY); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = state.locked ? '#ff2a4b' : '#00f0ff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = (i / (data.length - 1)) * c.width;
+      const y = c.height - Math.min(1, v / maxVal) * c.height;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  function drawStarfield() {
+    const c = document.getElementById('starfield');
+    if (!c) return;
+    if (c.width !== window.innerWidth || c.height !== window.innerHeight) {
+      c.width = window.innerWidth; c.height = window.innerHeight;
+    }
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const cx = c.width / 2 + state.mouseX * 40;
+    const cy = c.height / 2 + state.mouseY * 40;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(state.starAngle);
+    stars.forEach((s) => {
+      s.twinkle += 0.03;
+      const a = s.alpha * (0.7 + 0.3 * Math.sin(s.twinkle));
+      ctx.fillStyle = `rgba(210, 240, 255, ${a.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawGimbal() {
+    const c = document.getElementById('gimbalCanvas'), ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const cx = c.width / 2 + state.mouseX * 25, cy = c.height / 2 + state.mouseY * 25;
+    const mainColor = state.locked ? 'rgba(255,42,75,0.65)' : 'rgba(0,240,255,0.48)';
+
+    // Rotating 3D Gimbal Rings
+    ctx.strokeStyle = mainColor;
+    ctx.lineWidth = 1.6;
+    for (let r = 0; r < 4; r++) {
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.rotate(state.angle * (r % 2 === 0 ? 1 : -0.7) + r * 0.5);
+      ctx.scale(1, 0.42 + r * 0.12);
+      ctx.beginPath(); ctx.arc(0, 0, 72 + r * 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    // Outer LEO Satellite Orbit Track
+    const orbitRx = 185, orbitRy = 115;
 ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
 ctx.setLineDash([3, 5]);
 ctx.beginPath();
@@ -340,6 +557,7 @@ const dt = now - last; last = now;
 stepPhysics(dt); drawStarfield(); drawGimbal(); requestAnimationFrame(loop);
 }
 updateDOM(); requestAnimationFrame(loop);
+
 
 </script>
 <footer style="text-align:center; padding:8px; font-family:monospace; font-size:0.68rem; color:#64748b; border-top:1px solid rgba(0,240,255,0.18);">
