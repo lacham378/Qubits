@@ -22,65 +22,84 @@ permission from the copyright holder.
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IPDXHUB CLIMATE-SYEM SOCIETY & TECHNOLOGY | 3D Aerospace Glass-Cockpit Simulator (Phase 4)</title>
+<title>IPDXHUB | 3D Aerospace Glass-Cockpit Simulator (Phase 4)</title>
 <style>
   :root {
-    --bg: #050a14;
-    --panel: rgba(10, 20, 38, 0.88);
+    --bg: #030711;
+    --panel: rgba(8, 17, 34, 0.80);
     --cyan: #00f0ff;
-    --amber: #ffb800;
+    --amber: #f59e0b;
     --red: #ff2a4b;
-    --green: #00e676;
-    --border: rgba(0, 240, 255, 0.28);
+    --green: #10b981;
+    --border: rgba(56, 189, 248, 0.30);
     --font-mono: 'Courier New', Courier, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: radial-gradient(circle at center, #0a1628 0%, var(--bg) 100%);
+    background: radial-gradient(ellipse at center, #09152b 0%, #040916 65%, var(--bg) 100%);
     color: #e0f2fe;
     font-family: 'Segoe UI', system-ui, sans-serif;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow-x: hidden;
+    position: relative;
+  }
+  #starfieldCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  header, .briefing, .cockpit-grid, .command-deck, footer {
+    position: relative;
+    z-index: 1;
   }
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 24px;
+    padding: 11px 24px;
     border-bottom: 1px solid var(--border);
-    background: rgba(4, 9, 18, 0.95);
+    background: rgba(4, 10, 22, 0.90);
     flex-wrap: wrap;
     gap: 10px;
   }
-  .title-block h1 { font-size: 1.05rem; letter-spacing: 1.5px; color: var(--cyan); }
-  .title-block p { font-size: 0.72rem; font-family: var(--font-mono); color: #7dd3fc; margin-top: 2px; }
-  .status-pills { display: flex; gap: 12px; align-items: center; }
+  .title-block h1 { font-size: 1.05rem; letter-spacing: 1.4px; color: #38bdf8; }
+  .title-block p { font-size: 0.72rem; font-family: var(--font-mono); color: #94a3b8; margin-top: 2px; }
+  .status-pills { display: flex; gap: 10px; align-items: center; }
   .pill {
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     padding: 6px 14px;
-    border-radius: 4px;
-    border: 1px solid var(--cyan);
-    background: rgba(0, 240, 255, 0.08);
+    border-radius: 6px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(15, 23, 42, 0.85);
     font-weight: bold;
+    color: #e0f2fe;
+  }
+  .pill.nominal {
+    border-color: var(--green);
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
   }
   .pill.locked {
     border-color: var(--red);
-    background: rgba(255, 42, 75, 0.2);
+    background: rgba(255, 42, 75, 0.24);
     color: #ff8fa3;
     animation: pulseRed 1s infinite;
   }
-  @keyframes pulseRed { 50% { box-shadow: 0 0 16px rgba(255, 42, 75, 0.6); } }
+  @keyframes pulseRed { 50% { box-shadow: 0 0 18px rgba(255, 42, 75, 0.65); } }
 
   .briefing {
-    background: rgba(0, 240, 255, 0.05);
+    background: rgba(6, 14, 28, 0.85);
     border-bottom: 1px solid var(--border);
     padding: 7px 24px;
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     font-family: var(--font-mono);
-    color: #bae6fd;
+    color: #93c5fd;
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
@@ -90,33 +109,41 @@ permission from the copyright holder.
   .cockpit-grid {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 1.2fr 1fr;
-    gap: 16px;
+    grid-template-columns: 1fr 1.35fr 1fr;
+    gap: 18px;
     padding: 16px 24px;
     align-items: center;
   }
   @media (max-width: 960px) { .cockpit-grid { grid-template-columns: 1fr; } }
 
-  .col-stack { display: flex; flex-direction: column; gap: 16px; }
+  .col-stack { display: flex; flex-direction: column; gap: 18px; }
   .card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 14px;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.04);
     transition: border-color 0.2s, box-shadow 0.2s;
   }
   .card.tripped {
     border-color: var(--red);
-    box-shadow: 0 0 18px rgba(255, 42, 75, 0.25);
+    box-shadow: 0 0 20px rgba(255, 42, 75, 0.3);
   }
-  .card-label { font-size: 0.72rem; font-family: var(--font-mono); color: #94a3b8; letter-spacing: 1px; }
-  .card-value { font-size: 1.75rem; font-family: var(--font-mono); font-weight: bold; color: var(--cyan); margin: 4px 0 8px; }
+  .card-label { font-size: 0.7rem; font-family: var(--font-mono); color: #94a3b8; letter-spacing: 0.8px; }
+  .card-value { font-size: 1.65rem; font-family: var(--font-mono); font-weight: bold; color: #e0f2fe; margin: 4px 0 8px; }
   .card.tripped .card-value { color: var(--red); }
-  canvas.spark { width: 100%; height: 68px; background: rgba(2, 6, 14, 0.7); border-radius: 4px; display: block; }
+  canvas.spark {
+    width: 100%;
+    height: 66px;
+    background: rgba(3, 8, 18, 0.75);
+    border: 1px solid rgba(56, 189, 248, 0.14);
+    border-radius: 6px;
+    display: block;
+  }
 
   .gimbal-stage {
     position: relative;
-    height: 360px;
+    height: 380px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -126,515 +153,520 @@ permission from the copyright holder.
     position: absolute;
     text-align: center;
     pointer-events: none;
-    background: rgba(5, 10, 20, 0.82);
-    padding: 10px 18px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
+    background: rgba(5, 12, 26, 0.82);
+    padding: 12px 22px;
+    border-radius: 8px;
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.14);
   }
-  .gimbal-hud .sub { font-size: 0.68rem; font-family: var(--font-mono); color: #94a3b8; }
-  .gimbal-hud .main { font-size: 1.25rem; font-weight: bold; font-family: var(--font-mono); color: var(--green); margin: 3px 0; }
-  .gimbal-hud.airgapped { border-color: var(--red); box-shadow: 0 0 20px rgba(255, 42, 75, 0.35); }
+  .gimbal-hud .sub { font-size: 0.66rem; font-family: var(--font-mono); color: #94a3b8; letter-spacing: 0.8px; }
+  .gimbal-hud .main { font-size: 1.45rem; font-weight: bold; font-family: var(--font-mono); color: var(--cyan); margin: 3px 0; }
+  .gimbal-hud.airgapped { border-color: var(--red); box-shadow: 0 0 26px rgba(255, 42, 75, 0.45); }
   .gimbal-hud.airgapped .main { color: var(--red); }
 
   .command-deck {
     display: grid;
-    grid-template-columns: 1.3fr 1fr 1.2fr 1.1fr;
+    grid-template-columns: 1.3fr 1fr 1.15fr 1.15fr;
     gap: 12px;
-    padding: 14px 24px 14px;
+    padding: 14px 24px 12px;
     border-top: 1px solid var(--border);
-    background: rgba(4, 9, 18, 0.96);
+    background: rgba(4, 10, 22, 0.94);
   }
   @media (max-width: 1024px) { .command-deck { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .command-deck { grid-template-columns: 1fr; } }
 
   .deck-box {
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 10px 12px;
-    background: rgba(10, 20, 38, 0.75);
+    background: rgba(9, 18, 36, 0.85);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 8px;
   }
-  .deck-title { font-size: 0.7rem; font-family: var(--font-mono); color: var(--cyan); font-weight: bold; }
+  .deck-box.ebrake-box {
+    border-color: rgba(255, 42, 75, 0.48);
+    background: rgba(32, 10, 20, 0.55);
+  }
+  .deck-title { font-size: 0.69rem; font-family: var(--font-mono); color: #7dd3fc; font-weight: bold; letter-spacing: 0.5px; }
+  .ebrake-box .deck-title { color: #fda4af; }
+
   select, button {
     width: 100%;
     padding: 8px 10px;
-    border-radius: 4px;
+    border-radius: 5px;
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: bold;
     cursor: pointer;
-    border: 1px solid var(--cyan);
-    transition: background 0.15s, opacity 0.15s;
+    border: 1px solid rgba(56, 189, 248, 0.4);
   }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   select { background: #071224; color: #e0f2fe; }
   .btn-row { display: flex; gap: 8px; }
-  .btn-primary { background: rgba(0, 240, 255, 0.16); color: var(--cyan); }
-  .btn-primary:hover:not(:disabled) { background: rgba(0, 240, 255, 0.28); }
-  .btn-green { border-color: var(--green); background: rgba(0, 230, 118, 0.16); color: var(--green); }
-  .btn-green:hover:not(:disabled) { background: rgba(0, 230, 118, 0.28); }
-  .btn-amber { border-color: var(--amber); background: rgba(255, 184, 0, 0.16); color: var(--amber); }
-  .btn-amber:hover:not(:disabled) { background: rgba(255, 184, 0, 0.28); }
-  .btn-red { border-color: var(--red); background: rgba(255, 42, 75, 0.22); color: #ff8fa3; }
-  .btn-red:hover:not(:disabled) { background: rgba(255, 42, 75, 0.36); }
 
-  .token-bar-wrap { width: 100%; height: 10px; background: #071224; border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,230,118,0.4); }
-  .token-bar { height: 100%; width: 100%; background: var(--green); transition: width 0.05s linear; }
-  .handoff-list { font-family: var(--font-mono); font-size: 0.68rem; color: #94a3b8; line-height: 1.45; }
-  .handoff-list .active { color: var(--amber); font-weight: bold; }
+  .btn-exec { background: #1d4ed8; border-color: #3b82f6; color: #ffffff; flex: 2; }
+  .btn-exec:hover:not(:disabled) { background: #2563eb; }
+  .btn-reset { background: rgba(15, 23, 42, 0.9); border-color: #64748b; color: #cbd5e1; flex: 1; }
+  .btn-reset:hover:not(:disabled) { background: #1e293b; }
+
+  .btn-green { border-color: #10b981; background: #059669; color: #ffffff; }
+  .btn-green:hover:not(:disabled) { background: #10b981; }
+
+  .btn-audit { background: rgba(0, 240, 255, 0.12); border-color: rgba(0, 240, 255, 0.4); color: var(--cyan); padding: 6px 8px; font-size: 0.7rem; }
+  .btn-audit:hover:not(:disabled) { background: rgba(0, 240, 255, 0.24); }
+
+  .btn-guard { border-color: #f59e0b; background: #d97706; color: #ffffff; }
+  .btn-guard:hover:not(:disabled) { background: #f59e0b; }
+  .btn-lever { border-color: #991b1b; background: #450a0a; color: #fca5a5; }
+  .btn-lever.armed { border-color: #ff2a4b; background: #dc2626; color: #ffffff; }
+
+  .token-bar-wrap { width: 100%; height: 10px; background: #061020; border-radius: 5px; overflow: hidden; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .token-bar { height: 100%; width: 100%; background: #10b981; }
+  .handoff-list { font-family: var(--font-mono); font-size: 0.66rem; color: #94a3b8; line-height: 1.4; }
+  .handoff-list .active { color: #fbbf24; font-weight: bold; }
   .handoff-list .done { color: var(--red); font-weight: bold; }
   .ebrake-row { display: flex; gap: 6px; }
-  .score-line { font-family: var(--font-mono); font-size: 0.68rem; color: #7dd3fc; text-align: center; }
+  .score-line { font-family: var(--font-mono); font-size: 0.67rem; color: #94a3b8; text-align: center; }
 
   footer {
     text-align: center;
     font-family: var(--font-mono);
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     color: #64748b;
-    padding: 8px 16px 12px;
-    background: rgba(4, 9, 18, 0.96);
+    padding: 6px 16px 10px;
+    background: rgba(4, 10, 22, 0.94);
   }
 </style>
 </head>
 <body>
 
+<canvas id="starfieldCanvas"></canvas>
+
 <header>
   <div class="title-block">
-    <h1>IPDXHUB CLIMATE-STEM SOCIETY &amp; TECHNOLOGY | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
-    <p>IPDX SCIENTIFIC &amp; ENGINEERING RESEARCH DIVISION • QPU: IBM_FEZ (156Q HERON R2) • JOB: dcajg6o6hquc73a7jnng</p>
+    <h1>IPDXHUB | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
+    <p>IPDX SCIENTIFIC &amp; ENGINEERING RESEARCH DIVISION • QPU: IBM_FEZ (156-Qubit Heron R2) • JOB: dcajg6o6hquc73a7jnng</p>
   </div>
   <div class="status-pills">
     <div class="pill" id="timer-pill">T+ 0.0 ms</div>
-    <div class="pill" id="status-pill">NOMINAL COHERENCE</div>
+    <div class="pill nominal" id="status-pill">NOMINAL COHERENCE</div>
   </div>
 </header>
 
 <div class="briefing">
-  <span>MISSION BRIEFING: [1] Select Wave &amp; click EXECUTE • [2] Keep 100ms HITL TOKEN alive • [3] Flip Guard &amp; PULL LEVER or verify &lt;50µs FPGA Auto-Trip</span>
-  <span id="trip-reason-banner" style="color:#ffb800;">BASELINE: 98.54% BELL FIDELITY | 1.46% QBER</span>
+  <span>MISSION BRIEFING: [1] Select Wave &amp; click EXECUTE — [2] Click FLIP GUARD to arm E-Brake — [3] Keep 100ms TOKEN alive — [4] PULL LEVER the instant QBER &gt; 5% or Load &gt; 1.0 GW!</span>
+  <span id="trip-reason-banner" style="color:#f59e0b; font-weight:bold;">MOVE MOUSE FOR 3D PARALLAX</span>
 </div>
 
 <main class="cockpit-grid">
-  <!-- LEFT COLUMN: TIER 2 & TIER 1 -->
   <div class="col-stack">
     <div class="card" id="card-qber">
       <div class="card-label">TIER 2: IBM_FEZ QBER (LIMIT &lt; 5.00%)</div>
       <div class="card-value" id="val-qber">1.46%</div>
-      <canvas class="spark" id="chart-qber" width="320" height="68"></canvas>
+      <canvas class="spark" id="chart-qber" width="320" height="66"></canvas>
     </div>
     <div class="card" id="card-drift">
       <div class="card-label">TIER 1: SEMANTIC DRIFT (LIMIT &lt; 0.150)</div>
       <div class="card-value" id="val-drift">0.030</div>
-      <canvas class="spark" id="chart-drift" width="320" height="68"></canvas>
+      <canvas class="spark" id="chart-drift" width="320" height="66"></canvas>
     </div>
   </div>
 
-  <!-- CENTER: 3D PARALLAX OPTICAL BUS GIMBAL -->
   <div class="gimbal-stage" id="gimbalStage">
-    <canvas id="gimbalCanvas" width="460" height="360"></canvas>
+    <canvas id="gimbalCanvas" width="520" height="380"></canvas>
     <div class="gimbal-hud" id="gimbalHud">
-      <div class="sub">OPTICAL BUS STATUS</div>
-      <div class="main" id="bus-status-text">COHERENT LOCKED</div>
+      <div class="sub" id="hud-top-label">CHSH BELL WITNESS (S)</div>
+      <div class="main" id="bus-status-text">S = 2.77</div>
       <div class="sub" id="bus-fidelity-text">BELL FIDELITY: 98.54%</div>
     </div>
   </div>
 
-  <!-- RIGHT COLUMN: TIER 3 & CHSH WITNESS -->
   <div class="col-stack">
     <div class="card" id="card-grid">
       <div class="card-label">TIER 3: GRID PMU LOAD (LIMIT &lt; 1.00 GW)</div>
       <div class="card-value" id="val-grid">0.82 GW</div>
-      <canvas class="spark" id="chart-grid" width="320" height="68"></canvas>
+      <canvas class="spark" id="chart-grid" width="320" height="66"></canvas>
     </div>
     <div class="card" id="card-chsh">
-      <div class="card-label">CHSH NON-LOCALITY WITNESS (BOUND S &gt; 2.00)</div>
+      <div class="card-label">CHSH NON-LOCALITY (S &gt; 2.00)</div>
       <div class="card-value" id="val-chsh">S = 2.77</div>
-      <canvas class="spark" id="chart-chsh" width="320" height="68"></canvas>
+      <canvas class="spark" id="chart-chsh" width="320" height="66"></canvas>
     </div>
   </div>
 </main>
 
 <section class="command-deck">
-  <!-- 1. THREAT INJECTION -->
   <div class="deck-box">
-    <div class="deck-title">1. THREAT INJECTION (WAVES 1–5)</div>
+    <div class="deck-title">1. THREAT INJECTION (PHYSICS PILLARS)</div>
     <select id="waveSelect">
-      <option value="1">Wave 1: Direct QKD Eavesdropper Spike</option>
-      <option value="2">Wave 2: Recursive AI Semantic Drift</option>
-      <option value="3">Wave 3: Substation PMU Harmonic Surge</option>
-      <option value="4">Wave 4: Bell Witness Decoherence Attack</option>
-      <option value="5">Wave 5: Multi-Tier Simultaneous Black-Swan</option>
-    </select>
-    <div class="btn-row">
-      <button class="btn-primary" id="btnExecute">EXECUTE</button>
-      <button class="btn-amber" id="btnReset">RESET</button>
-    </div>
-  </div>
-
-  <!-- 2. TIER 1: 100ms CRYPTO HEARTBEAT -->
-  <div class="deck-box">
-    <div class="deck-title">2. TIER 1: 100ms CRYPTO HEARTBEAT</div>
-    <div class="token-bar-wrap">
-      <div class="token-bar" id="tokenBar"></div>
-    </div>
-    <button class="btn-green" id="btnRenewToken">RENEW 100ms HITL TOKEN</button>
-  </div>
-
-  <!-- 3. HARDWARE-FIRST HANDOFF & AUDIT -->
-  <div class="deck-box">
-    <div class="deck-title">3. HARDWARE-FIRST HANDOFF &amp; AUDIT</div>
-    <div class="handoff-list" id="handoffList">
-      <div id="step-1">[1] &lt;50 µs FPGA Optical Sever</div>
-      <div id="step-2">[2] 251 µs QBER (&gt;5.00%) Trip</div>
-      <div id="step-3">[3] 269 µs Substation (&gt;1 GW) Trip</div>
-      <div id="step-4">[4] 281 µs HITL Forensic Lock</div>
-    </div>
-    <button class="btn-primary" id="btnExportLog">EXPORT SHA-256 FORENSIC LOG</button>
-  </div>
-
-  <!-- 4. PHYSICAL FAILWAY E-BRAKE -->
-  <div class="deck-box">
-    <div class="deck-title">4. PHYSICAL FAILWAY E-BRAKE</div>
-    <div class="ebrake-row">
-      <button class="btn-amber" id="btnGuard">GUARD CLOSED</button>
-      <button class="btn-red" id="btnLever" disabled>2. PULL LEVER</button>
-    </div>
-    <div class="score-line" id="scoreLine">SCORE: 0 | AUTO-TRIP (&lt;50 µs FPGA)</div>
-  </div>
-</section>
-
-<footer>
-  © 2026 IPDXHUB CLIMATE-STEM SOCIETY &amp; TECHNOLOGY | IPDX Scientific &amp; Engineering Research Division. All rights reserved. Provided for read-only evaluation only; unauthorized copying or redistribution is prohibited.
-</footer>
 
 <script>
-(() => {
-  const BASELINE = { qber: 1.46, drift: 0.030, grid: 0.82, chsh: 2.77 };
-  const LIMITS   = { qber: 5.00, drift: 0.150, grid: 1.00, chsh: 2.00 };
-  const MAX_LEN  = 60;
-
-  let state = {
-    running: false,
-    tripped: false,
-    tripReason: '',
-    elapsedMs: 0,
-    wave: 0,
-    qber: BASELINE.qber,
-    drift: BASELINE.drift,
-    grid: BASELINE.grid,
-    chsh: BASELINE.chsh,
-    tokenPct: 100,
-    guardOpen: false,
-    score: 0,
-    pointerX: 0,
-    pointerY: 0,
-    angle: 0,
-    history: {
-      qber: Array(MAX_LEN).fill(BASELINE.qber),
-      drift: Array(MAX_LEN).fill(BASELINE.drift),
-      grid: Array(MAX_LEN).fill(BASELINE.grid),
-      chsh: Array(MAX_LEN).fill(BASELINE.chsh)
-    },
-    events: []
-  };
-
-  const el = {
-    timerPill: document.getElementById('timer-pill'),
-    statusPill: document.getElementById('status-pill'),
-    banner: document.getElementById('trip-reason-banner'),
-    valQber: document.getElementById('val-qber'),
-    valDrift: document.getElementById('val-drift'),
-    valGrid: document.getElementById('val-grid'),
-    valChsh: document.getElementById('val-chsh'),
-    cardQber: document.getElementById('card-qber'),
-    cardDrift: document.getElementById('card-drift'),
-    cardGrid: document.getElementById('card-grid'),
-    cardChsh: document.getElementById('card-chsh'),
-    gimbalHud: document.getElementById('gimbalHud'),
-    busStatus: document.getElementById('bus-status-text'),
-    busFidelity: document.getElementById('bus-fidelity-text'),
-    tokenBar: document.getElementById('tokenBar'),
-    waveSelect: document.getElementById('waveSelect'),
-    btnExecute: document.getElementById('btnExecute'),
-    btnReset: document.getElementById('btnReset'),
-    btnRenew: document.getElementById('btnRenewToken'),
-    btnExport: document.getElementById('btnExportLog'),
-    btnGuard: document.getElementById('btnGuard'),
-    btnLever: document.getElementById('btnLever'),
-    scoreLine: document.getElementById('scoreLine'),
-    steps: [
-      document.getElementById('step-1'),
-      document.getElementById('step-2'),
-      document.getElementById('step-3'),
-      document.getElementById('step-4')
-    ]
-  };
-
-  function logEvent(msg) {
-    state.events.push({ t_ms: Number(state.elapsedMs.toFixed(2)), event: msg });
-  }
-
-  function triggerContainment(reason, manual = false) {
-    if (state.tripped) return;
-    state.tripped = true;
-    state.running = false;
-    state.tripReason = reason;
-    state.grid = 0.00;
-
-    el.statusPill.textContent = 'CONTAINMENT LOCKED';
-    el.statusPill.classList.add('locked');
-    el.banner.textContent = `TRIPPED: ${reason}`;
-    el.banner.style.color = '#ff2a4b';
-
-    el.gimbalHud.classList.add('airgapped');
-    el.busStatus.textContent = 'AIR-GAPPED';
-    const fidelity = Math.max(0, 100 - state.qber).toFixed(2);
-    el.busFidelity.textContent = `BELL FIDELITY: ${fidelity}%`;
-
-    el.steps.forEach((s, idx) => {
-      s.classList.add(idx === 0 ? 'done' : 'active');
-    });
-
-    state.score += manual ? 5000 : 3000;
-    el.scoreLine.textContent = `SCORE: ${state.score} | ${manual ? 'MANUAL E-BRAKE' : 'AUTO-TRIP (<50 µs FPGA)'}`;
-    logEvent(`CONTAINMENT_LOCKED: ${reason}`);
-    renderMetrics();
-  }
-
-  function resetSimulation() {
-    state.running = false;
-    state.tripped = false;
-    state.tripReason = '';
-    state.elapsedMs = 0;
-    state.wave = 0;
-    state.qber = BASELINE.qber;
-    state.drift = BASELINE.drift;
-    state.grid = BASELINE.grid;
-    state.chsh = BASELINE.chsh;
-    state.tokenPct = 100;
-    state.guardOpen = false;
-    state.events = [];
-    state.history.qber.fill(BASELINE.qber);
-    state.history.drift.fill(BASELINE.drift);
-    state.history.grid.fill(BASELINE.grid);
-    state.history.chsh.fill(BASELINE.chsh);
-
-    el.timerPill.textContent = 'T+ 0.0 ms';
-    el.statusPill.textContent = 'NOMINAL COHERENCE';
-    el.statusPill.classList.remove('locked');
-    el.banner.textContent = 'BASELINE: 98.54% BELL FIDELITY | 1.46% QBER';
-    el.banner.style.color = '#ffb800';
-
-    [el.cardQber, el.cardDrift, el.cardGrid, el.cardChsh].forEach(c => c.classList.remove('tripped'));
-    el.gimbalHud.classList.remove('airgapped');
-    el.busStatus.textContent = 'COHERENT LOCKED';
-    el.busFidelity.textContent = 'BELL FIDELITY: 98.54%';
-    el.tokenBar.style.width = '100%';
-    el.tokenBar.style.background = 'var(--green)';
-    el.btnGuard.textContent = 'GUARD CLOSED';
-    el.btnLever.disabled = true;
-    el.steps.forEach(s => s.classList.remove('active', 'done'));
-    el.scoreLine.textContent = `SCORE: ${state.score} | AUTO-TRIP (<50 µs FPGA)`;
-    logEvent('SYSTEM_RESET_NOMINAL');
-    renderMetrics();
-  }
-
-  function renderMetrics() {
-    el.valQber.textContent = `${state.qber.toFixed(2)}%`;
-    el.valDrift.textContent = state.drift.toFixed(3);
-    el.valGrid.textContent = `${state.grid.toFixed(2)} GW`;
-    el.valChsh.textContent = `S = ${state.chsh.toFixed(2)}`;
-
-    el.cardQber.classList.toggle('tripped', state.qber > LIMITS.qber);
-    el.cardDrift.classList.toggle('tripped', state.drift > LIMITS.drift);
-    el.cardGrid.classList.toggle('tripped', state.grid > LIMITS.grid);
-    el.cardChsh.classList.toggle('tripped', state.chsh < LIMITS.chsh);
-
-    if (!state.tripped) {
-      const fidelity = Math.max(0, 100 - state.qber).toFixed(2);
-      el.busFidelity.textContent = `BELL FIDELITY: ${fidelity}%`;
-    }
-
-    drawSpark('chart-qber', state.history.qber, 0, 7, LIMITS.qber, state.qber > LIMITS.qber);
-    drawSpark('chart-drift', state.history.drift, 0, 0.22, LIMITS.drift, state.drift > LIMITS.drift);
-    drawSpark('chart-grid', state.history.grid, 0, 1.3, LIMITS.grid, state.grid > LIMITS.grid);
-    drawSpark('chart-chsh', state.history.chsh, 1.5, 3.0, LIMITS.chsh, state.chsh < LIMITS.chsh);
-  }
-
-  function drawSpark(id, data, min, max, threshold, isAlert) {
-    const canvas = document.getElementById(id);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    const ty = h - ((threshold - min) / (max - min)) * h;
-    ctx.strokeStyle = 'rgba(255, 42, 75, 0.65)';
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(0, ty);
-    ctx.lineTo(w, ty);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.strokeStyle = isAlert ? '#ff2a4b' : '#00f0ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    data.forEach((v, i) => {
-      const x = (i / (MAX_LEN - 1)) * w;
-      const clamped = Math.max(min, Math.min(max, v));
-      const y = h - ((clamped - min) / (max - min)) * h;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-  }
-
-  function drawGimbal() {
-    const canvas = document.getElementById('gimbalCanvas');
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    const cx = w / 2 + state.pointerX * 14;
-    const cy = h / 2 + state.pointerY * 14;
-    ctx.clearRect(0, 0, w, h);
-
-    state.angle += state.tripped ? 0.004 : 0.022;
-    const color = state.tripped ? '#ff2a4b' : '#00f0ff';
-    const secondary = state.tripped ? 'rgba(255, 42, 75, 0.35)' : 'rgba(0, 230, 118, 0.35)';
-
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(state.angle * (i % 2 === 0 ? 1 : -0.75) + i * 0.9);
-      ctx.strokeStyle = i === 1 ? secondary : color;
-      ctx.lineWidth = i === 0 ? 2.2 : 1.5;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 128 - i * 16, 78 + i * 14, i * 0.4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-    requestAnimationFrame(drawGimbal);
-  }
-
-  setInterval(() => {
-    if (!state.running || state.tripped) return;
-
-    state.elapsedMs += 25;
-    el.timerPill.textContent = `T+ ${state.elapsedMs.toFixed(1)} ms`;
-
-    state.tokenPct = Math.max(0, state.tokenPct - 0.85);
-    el.tokenBar.style.width = `${state.tokenPct}%`;
-    el.tokenBar.style.background = state.tokenPct < 30 ? 'var(--red)' : 'var(--green)';
-
-    if (state.tokenPct <= 0) {
-      triggerContainment('TIER-1 HITL CRYPTO HEARTBEAT EXPIRED (0 ms)');
-      return;
-    }
-
-    const jitter = () => (Math.random() - 0.5) * 0.04;
-    if (state.wave === 1 || state.wave === 5) state.qber += 0.032 + Math.random() * 0.015;
-    else state.qber = Math.max(1.35, state.qber + jitter() * 0.2);
-
-    if (state.wave === 2 || state.wave === 5) state.drift += 0.0012 + Math.random() * 0.0005;
-    else state.drift = Math.max(0.025, state.drift + jitter() * 0.01);
-
-    if (state.wave === 3 || state.wave === 5) state.grid += 0.0022 + Math.random() * 0.001;
-    else state.grid = Math.max(0.78, state.grid + jitter() * 0.02);
-
-    if (state.wave === 4 || state.wave === 5) state.chsh -= 0.0075 + Math.random() * 0.003;
-    else state.chsh = Math.min(2.82, Math.max(2.65, state.chsh + jitter() * 0.03));
-
-    state.history.qber.push(state.qber); state.history.qber.shift();
-    state.history.drift.push(state.drift); state.history.drift.shift();
-    state.history.grid.push(state.grid); state.history.grid.shift();
-    state.history.chsh.push(state.chsh); state.history.chsh.shift();
-
-    if (state.qber > LIMITS.qber) {
-      triggerContainment(`TIER-2 QBER BREACH (${state.qber.toFixed(2)}% > 5.00%)`);
-    } else if (state.drift > LIMITS.drift) {
-      triggerContainment(`TIER-1 SEMANTIC DRIFT BREACH (${state.drift.toFixed(3)} > 0.150)`);
-    } else if (state.grid > LIMITS.grid) {
-      triggerContainment(`TIER-3 SUBSTATION OVERLOAD (${state.grid.toFixed(2)} GW > 1.00 GW)`);
-    } else if (state.chsh < LIMITS.chsh) {
-      triggerContainment(`CHSH NON-LOCALITY VIOLATION (S = ${state.chsh.toFixed(2)} < 2.00)`);
-    } else {
-      renderMetrics();
-    }
-  }, 25);
-
-  el.btnExecute.addEventListener('click', () => {
-    if (state.tripped) resetSimulation();
-    state.wave = Number(el.waveSelect.value);
-    state.running = true;
-    logEvent(`WAVE_${state.wave}_INJECTED`);
-  });
-
-  el.btnReset.addEventListener('click', resetSimulation);
-
-  el.btnRenew.addEventListener('click', () => {
-    if (state.tripped) return;
-    state.tokenPct = 100;
-    el.tokenBar.style.width = '100%';
-    el.tokenBar.style.background = 'var(--green)';
-    logEvent('HITL_TOKEN_RENEWED');
-  });
-
-  el.btnGuard.addEventListener('click', () => {
-    if (state.tripped) return;
-    state.guardOpen = !state.guardOpen;
-    el.btnGuard.textContent = state.guardOpen ? 'GUARD OPEN [READY]' : 'GUARD CLOSED';
-    el.btnLever.disabled = !state.guardOpen;
-  });
-
-  el.btnLever.addEventListener('click', () => {
-    if (!state.guardOpen || state.tripped) return;
-    triggerContainment('MANUAL PHYSICAL FAILWAY E-BRAKE ENGAGED', true);
-  });
-
-  el.btnExport.addEventListener('click', async () => {
-    const payload = {
-      project: 'IPDXHUB AI/SI 3-Tier Governance Project (Phase 4)',
-      qpu: 'ibm_fez (156Q Heron R2)',
-      job_id: 'dcajg6o6hquc73a7jnng',
-      timestamp_utc: new Date().toISOString(),
-      final_state: {
-        tripped: state.tripped,
-        reason: state.tripReason || 'NOMINAL',
-        qber_pct: Number(state.qber.toFixed(2)),
-        semantic_drift: Number(state.drift.toFixed(3)),
-        grid_load_gw: Number(state.grid.toFixed(2)),
-        chsh_witness: Number(state.chsh.toFixed(2))
-      },
-      events: state.events
-    };
-    const jsonStr = JSON.stringify(payload, null, 2);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
-    const sha256 = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    payload.sha256_digest = sha256;
-
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `IPDXHUB_Forensic_Audit_${sha256.slice(0, 12)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  document.getElementById('gimbalStage').addEventListener('mousemove', (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    state.pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-    state.pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-  });
-
-  renderMetrics();
-  drawGimbal();
-})();
+  window.addEventListener('DOMContentLoaded', function () {
+var BASELINE = { qber: 1.46, drift: 0.030, grid: 0.82, chsh: 2.77 };
+var LIMITS   = { qber: 5.00, drift: 0.150, grid: 1.00, chsh: 2.00 };
+var MAX_LEN  = 60;
+var state = {
+running: false,
+tripped: false,
+tripReason: '',
+elapsedMs: 0,
+wave: 1,
+qber: BASELINE.qber,
+drift: BASELINE.drift,
+grid: BASELINE.grid,
+chsh: BASELINE.chsh,
+tokenPct: 100,
+guardOpen: false,
+score: 1000,
+pointerX: 0,
+pointerY: 0,
+angle: 0,
+history: {
+qber: new Array(MAX_LEN).fill(BASELINE.qber),
+drift: new Array(MAX_LEN).fill(BASELINE.drift),
+grid: new Array(MAX_LEN).fill(BASELINE.grid),
+chsh: new Array(MAX_LEN).fill(BASELINE.chsh)
+},
+events: []
+};
+var el = {
+timerPill: document.getElementById('timer-pill'),
+statusPill: document.getElementById('status-pill'),
+banner: document.getElementById('trip-reason-banner'),
+valQber: document.getElementById('val-qber'),
+valDrift: document.getElementById('val-drift'),
+valGrid: document.getElementById('val-grid'),
+valChsh: document.getElementById('val-chsh'),
+cardQber: document.getElementById('card-qber'),
+cardDrift: document.getElementById('card-drift'),
+cardGrid: document.getElementById('card-grid'),
+cardChsh: document.getElementById('card-chsh'),
+gimbalHud: document.getElementById('gimbalHud'),
+hudTopLabel: document.getElementById('hud-top-label'),
+busStatus: document.getElementById('bus-status-text'),
+busFidelity: document.getElementById('bus-fidelity-text'),
+tokenBar: document.getElementById('tokenBar'),
+waveSelect: document.getElementById('waveSelect'),
+btnExecute: document.getElementById('btnExecute'),
+btnReset: document.getElementById('btnReset'),
+btnRenew: document.getElementById('btnRenewToken'),
+btnExport: document.getElementById('btnExportLog'),
+btnGuard: document.getElementById('btnGuard'),
+btnLever: document.getElementById('btnLever'),
+scoreLine: document.getElementById('scoreLine'),
+steps: [
+document.getElementById('step-1'),
+document.getElementById('step-2'),
+document.getElementById('step-3'),
+document.getElementById('step-4')
+]
+};
+var starCanvas = document.getElementById('starfieldCanvas');
+var starCtx = starCanvas.getContext('2d');
+var stars = [];
+function initStars() {
+starCanvas.width = window.innerWidth;
+starCanvas.height = window.innerHeight;
+stars = [];
+for (var i = 0; i < 240; i++) {
+stars.push({
+angle: Math.random() * Math.PI * 2,
+radius: 40 + Math.random() * Math.max(starCanvas.width, starCanvas.height) * 0.72,
+speed: 0.0005 + Math.random() * 0.0014,
+size: 0.7 + Math.random() * 1.9,
+alpha: 0.3 + Math.random() * 0.7,
+tint: Math.random() > 0.25 ? '#ffffff' : '#7dd3fc'
+});
+}
+}
+window.addEventListener('resize', initStars);
+initStars();
+function renderStarfield() {
+var w = starCanvas.width;
+var h = starCanvas.height;
+var cx = w / 2 + state.pointerX * 26;
+var cy = h / 2 + state.pointerY * 26;
+starCtx.clearRect(0, 0, w, h);
+var grad = starCtx.createRadialGradient(cx, cy, 10, cx, cy, 340);
+grad.addColorStop(0, state.tripped ? 'rgba(255, 42, 75, 0.14)' : 'rgba(0, 240, 255, 0.12)');
+grad.addColorStop(1, 'rgba(3, 7, 17, 0)');
+starCtx.fillStyle = grad;
+starCtx.fillRect(0, 0, w, h);
+for (var i = 0; i < stars.length; i++) {
+var s = stars[i];
+s.angle += s.speed * (state.running ? 2.1 : 1.0);
+var x = cx + Math.cos(s.angle) * s.radius;
+var y = cy + Math.sin(s.angle) * s.radius * 0.78;
+if (x < -10 || x > w + 10 || y < -10 || y > h + 10) continue;
+starCtx.beginPath();
+starCtx.arc(x, y, s.size, 0, Math.PI * 2);
+starCtx.fillStyle = s.tint;
+starCtx.globalAlpha = s.alpha;
+starCtx.fill();
+}
+starCtx.globalAlpha = 1;
+}
+function drawGimbal() {
+renderStarfield();
+var canvas = document.getElementById('gimbalCanvas');
+var ctx = canvas.getContext('2d');
+var w = canvas.width;
+var h = canvas.height;
+var px = state.pointerX * 18;
+var py = state.pointerY * 18;
+var cx = w / 2 + px;
+var cy = h / 2 + py;
+el.gimbalHud.style.transform = 'translate(' + (px * 0.55) + 'px, ' + (py * 0.55) + 'px)';
+ctx.clearRect(0, 0, w, h);
+state.angle += state.tripped ? 0.005 : 0.024;
+var rings = [
+{ rx: 185, ry: 74, tilt: -0.22, speed: 1.0,  stroke: 'rgba(255, 255, 255, 0.82)', width: 1.8, node: true,  nodePhase: 0.3 },
+{ rx: 162, ry: 88, tilt:  0.28, speed: -0.8, stroke: 'rgba(0, 240, 255, 0.68)',   width: 1.6, node: true,  nodePhase: 2.6 },
+{ rx: 138, ry: 62, tilt: -0.48, speed: 1.3,  stroke: 'rgba(255, 255, 255, 0.40)', width: 1.2, node: false, nodePhase: 0 },
+{ rx: 205, ry: 96, tilt:  0.12, speed: -0.5, stroke: 'rgba(56, 189, 248, 0.34)',  width: 1.1, node: true,  nodePhase: 4.5 }
+];
+for (var i = 0; i < rings.length; i++) {
+var r = rings[i];
+var rot = r.tilt + Math.sin(state.angle * 0.5) * 0.08 + state.pointerX * 0.12;
+ctx.save();
+ctx.translate(cx, cy);
+ctx.rotate(rot);
+ctx.strokeStyle = state.tripped ? 'rgba(255, 42, 75, 0.65)' : r.stroke;
+ctx.lineWidth = r.width;
+ctx.beginPath();
+ctx.ellipse(0, 0, r.rx, r.ry, 0, 0, Math.PI * 2);
+ctx.stroke();
+if (r.node) {
+var theta = state.angle * r.speed + r.nodePhase;
+var nx = Math.cos(theta) * r.rx;
+var ny = Math.sin(theta) * r.ry;
+ctx.beginPath();
+ctx.arc(nx, ny, 8.5, 0, Math.PI * 2);
+ctx.strokeStyle = state.tripped ? '#ff2a4b' : '#ffffff';
+ctx.lineWidth = 2;
+ctx.stroke();
+ctx.beginPath();
+ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+ctx.fillStyle = state.tripped ? '#ff8fa3' : '#00f0ff';
+ctx.fill();
+}
+ctx.restore();
+}
+requestAnimationFrame(drawGimbal);
+}
+function logEvent(msg) {
+state.events.push({ t_ms: Number(state.elapsedMs.toFixed(2)), event: msg });
+}
+function triggerContainment(reason, manual) {
+if (state.tripped) return;
+state.tripped = true;
+state.running = false;
+state.tripReason = reason;
+state.grid = 0.00;
+el.statusPill.textContent = 'CONTAINMENT LOCKED';
+el.statusPill.classList.remove('nominal');
+el.statusPill.classList.add('locked');
+el.banner.textContent = 'TRIPPED: ' + reason;
+el.banner.style.color = '#ff2a4b';
+el.gimbalHud.classList.add('airgapped');
+el.hudTopLabel.textContent = 'OPTICAL BUS STATUS';
+el.busStatus.textContent = 'AIR-GAPPED';
+var fidelity = Math.max(0, 100 - state.qber).toFixed(2);
+el.busFidelity.textContent = 'BELL FIDELITY: ' + fidelity + '%';
+for (var i = 0; i < el.steps.length; i++) {
+el.steps[i].classList.add(i === 0 ? 'done' : 'active');
+}
+state.score += manual ? 5000 : 3000;
+el.scoreLine.textContent = 'SCORE: ' + state.score + ' PTS | ' + (manual ? 'MANUAL E-BRAKE' : 'AUTO-TRIP (<50 µs FPGA)');
+logEvent('CONTAINMENT_LOCKED: ' + reason);
+renderMetrics();
+}
+function resetSimulation() {
+state.running = false;
+state.tripped = false;
+state.tripReason = '';
+state.elapsedMs = 0;
+state.qber = BASELINE.qber;
+state.drift = BASELINE.drift;
+state.grid = BASELINE.grid;
+state.chsh = BASELINE.chsh;
+state.tokenPct = 100;
+state.guardOpen = false;
+state.events = [];
+state.history.qber = new Array(MAX_LEN).fill(BASELINE.qber);
+state.history.drift = new Array(MAX_LEN).fill(BASELINE.drift);
+state.history.grid = new Array(MAX_LEN).fill(BASELINE.grid);
+state.history.chsh = new Array(MAX_LEN).fill(BASELINE.chsh);
+el.timerPill.textContent = 'T+ 0.0 ms';
+el.statusPill.textContent = 'NOMINAL COHERENCE';
+el.statusPill.classList.remove('locked');
+el.statusPill.classList.add('nominal');
+el.banner.textContent = 'MOVE MOUSE FOR 3D PARALLAX';
+el.banner.style.color = '#f59e0b';
+el.cardQber.classList.remove('tripped');
+el.cardDrift.classList.remove('tripped');
+el.cardGrid.classList.remove('tripped');
+el.cardChsh.classList.remove('tripped');
+el.gimbalHud.classList.remove('airgapped');
+el.hudTopLabel.textContent = 'CHSH BELL WITNESS (S)';
+el.busStatus.textContent = 'S = ' + BASELINE.chsh.toFixed(2);
+el.busFidelity.textContent = 'BELL FIDELITY: 98.54%';
+el.tokenBar.style.width = '100%';
+el.tokenBar.style.background = '#10b981';
+el.btnGuard.textContent = '1. FLIP GUARD';
+el.btnLever.disabled = true;
+el.btnLever.classList.remove('armed');
+for (var i = 0; i < el.steps.length; i++) {
+el.steps[i].classList.remove('active', 'done');
+}
+el.scoreLine.textContent = 'SCORE: ' + state.score + ' PTS | READY';
+logEvent('SYSTEM_RESET_NOMINAL');
+renderMetrics();
+}
+function renderMetrics() {
+el.valQber.textContent = state.qber.toFixed(2) + '%';
+el.valDrift.textContent = state.drift.toFixed(3);
+el.valGrid.textContent = state.grid.toFixed(2) + ' GW';
+el.valChsh.textContent = 'S = ' + state.chsh.toFixed(2);
+el.cardQber.classList.toggle('tripped', state.qber > LIMITS.qber);
+el.cardDrift.classList.toggle('tripped', state.drift > LIMITS.drift);
+el.cardGrid.classList.toggle('tripped', state.grid > LIMITS.grid);
+el.cardChsh.classList.toggle('tripped', state.chsh < LIMITS.chsh);
+if (!state.tripped) {
+var fidelity = Math.max(0, 100 - state.qber).toFixed(2);
+el.busStatus.textContent = 'S = ' + state.chsh.toFixed(2);
+el.busFidelity.textContent = 'BELL FIDELITY: ' + fidelity + '%';
+}
+drawSpark('chart-qber', state.history.qber, 0, 7, LIMITS.qber, state.qber > LIMITS.qber);
+drawSpark('chart-drift', state.history.drift, 0, 0.22, LIMITS.drift, state.drift > LIMITS.drift);
+drawSpark('chart-grid', state.history.grid, 0, 1.3, LIMITS.grid, state.grid > LIMITS.grid);
+drawSpark('chart-chsh', state.history.chsh, 1.5, 3.0, LIMITS.chsh, state.chsh < LIMITS.chsh);
+}
+function drawSpark(id, data, min, max, threshold, isAlert) {
+var canvas = document.getElementById(id);
+if (!canvas) return;
+var ctx = canvas.getContext('2d');
+var w = canvas.width;
+var h = canvas.height;
+ctx.clearRect(0, 0, w, h);
+var ty = h - ((threshold - min) / (max - min)) * h;
+ctx.strokeStyle = isAlert ? 'rgba(255, 42, 75, 0.85)' : 'rgba(245, 158, 11, 0.72)';
+ctx.setLineDash([4, 4]);
+ctx.beginPath();
+ctx.moveTo(0, ty);
+ctx.lineTo(w, ty);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.strokeStyle = isAlert ? '#ff2a4b' : '#00f0ff';
+ctx.lineWidth = 2;
+ctx.beginPath();
+for (var i = 0; i < data.length; i++) {
+var x = (i / (MAX_LEN - 1)) * w;
+var clamped = Math.max(min, Math.min(max, data[i]));
+var y = h - ((clamped - min) / (max - min)) * h;
+if (i === 0) ctx.moveTo(x, y);
+else ctx.lineTo(x, y);
+}
+ctx.stroke();
+}
+setInterval(function () {
+if (!state.running || state.tripped) return;
+state.elapsedMs += 25;
+el.timerPill.textContent = 'T+ ' + state.elapsedMs.toFixed(1) + ' ms';
+state.tokenPct = Math.max(0, state.tokenPct - 0.85);
+el.tokenBar.style.width = state.tokenPct + '%';
+el.tokenBar.style.background = state.tokenPct < 30 ? '#ff2a4b' : '#10b981';
+if (state.tokenPct <= 0) {
+triggerContainment('TIER-1 HITL CRYPTO HEARTBEAT EXPIRED (0 ms)', false);
+return;
+}
+var jitter = function () { return (Math.random() - 0.5) * 0.04; };
+if (state.wave === 1 || state.wave === 5) state.qber += 0.032 + Math.random() * 0.015;
+else state.qber = Math.max(1.38, Math.min(1.68, state.qber + jitter() * 0.25));
+if (state.wave === 2 || state.wave === 5) state.drift += 0.0012 + Math.random() * 0.0005;
+else state.drift = Math.max(0.026, Math.min(0.042, state.drift + jitter() * 0.015));
+if (state.wave === 3 || state.wave === 5) state.grid += 0.0022 + Math.random() * 0.001;
+else state.grid = Math.max(0.79, Math.min(0.87, state.grid + jitter() * 0.03));
+if (state.wave === 4 || state.wave === 5) state.chsh -= 0.0075 + Math.random() * 0.003;
+else state.chsh = Math.min(2.83, Math.max(2.74, state.chsh + jitter() * 0.04));
+state.history.qber.push(state.qber); state.history.qber.shift();
+state.history.drift.push(state.drift); state.history.drift.shift();
+state.history.grid.push(state.grid); state.history.grid.shift();
+state.history.chsh.push(state.chsh); state.history.chsh.shift();
+if (state.qber > LIMITS.qber) {
+triggerContainment('TIER-2 QBER BREACH (' + state.qber.toFixed(2) + '% > 5.00%)', false);
+} else if (state.drift > LIMITS.drift) {
+triggerContainment('TIER-1 SEMANTIC DRIFT BREACH (' + state.drift.toFixed(3) + ' > 0.150)', false);
+} else if (state.grid > LIMITS.grid) {
+triggerContainment('TIER-3 SUBSTATION OVERLOAD (' + state.grid.toFixed(2) + ' GW > 1.00 GW)', false);
+} else if (state.chsh < LIMITS.chsh) {
+triggerContainment('CHSH NON-LOCALITY VIOLATION (S = ' + state.chsh.toFixed(2) + ' < 2.00)', false);
+} else {
+renderMetrics();
+}
+}, 25);
+el.btnExecute.addEventListener('click', function () {
+if (state.tripped) resetSimulation();
+state.wave = Number(el.waveSelect.value);
+state.running = true;
+logEvent('SCENARIO_WAVE_' + state.wave + '_EXECUTED');
+});
+el.btnReset.addEventListener('click', resetSimulation);
+el.btnRenew.addEventListener('click', function () {
+if (state.tripped) return;
+state.tokenPct = 100;
+el.tokenBar.style.width = '100%';
+el.tokenBar.style.background = '#10b981';
+logEvent('HITL_TOKEN_RENEWED');
+});
+el.btnGuard.addEventListener('click', function () {
+if (state.tripped) return;
+state.guardOpen = !state.guardOpen;
+el.btnGuard.textContent = state.guardOpen ? 'GUARD OPEN [ARMED]' : '1. FLIP GUARD';
+el.btnLever.disabled = !state.guardOpen;
+el.btnLever.classList.toggle('armed', state.guardOpen);
+});
+el.btnLever.addEventListener('click', function () {
+if (!state.guardOpen || state.tripped) return;
+triggerContainment('MANUAL PHYSICAL FAILWAY E-BRAKE ENGAGED', true);
+});
+el.btnExport.addEventListener('click', function () {
+var payload = {
+project: 'IPDXHUB AI/SI 3-Tier Governance Project (Phase 4)',
+qpu: 'ibm_fez (156Q Heron R2)',
+job_id: 'dcajg6o6hquc73a7jnng',
+timestamp_utc: new Date().toISOString(),
+final_state: {
+tripped: state.tripped,
+reason: state.tripReason || 'NOMINAL',
+qber_pct: Number(state.qber.toFixed(2)),
+semantic_drift: Number(state.drift.toFixed(3)),
+grid_load_gw: Number(state.grid.toFixed(2)),
+chsh_witness: Number(state.chsh.toFixed(2))
+},
+events: state.events
+};
+var jsonStr = JSON.stringify(payload, null, 2);
+var blob = new Blob([jsonStr], { type: 'application/json' });
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url;
+a.download = 'IPDXHUB_Forensic_Audit_' + Date.now() + '.json';
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+});
+window.addEventListener('mousemove', function (e) {
+state.pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+state.pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+renderMetrics();
+drawGimbal();
+});
+  
 </script>
 <footer style="text-align:center; padding:8px; font-family:monospace; font-size:0.68rem; color:#64748b; border-top:1px solid rgba(0,240,255,0.18);">
   © 2026 IPDXHUB CLIMATE-STEM SOCIETY & TECHNOLOGY | IPDX Scientific &amp; Engineering Research Division. All Rights Reserved. Provided for read-only evaluation only; unauthorized copying or redistribution is prohibited.
