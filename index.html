@@ -16,6 +16,7 @@ methodology, in whole or in part, is strictly prohibited without prior written
 permission from the copyright holder.
 ================================================================================
 -->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -184,7 +185,7 @@ permission from the copyright holder.
 
 <header>
   <div class="title-block">
-    <h1>IPDXHUB CLIMATE-STEM SPCIETY & TECHNOLOGY | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
+    <h1>IPDXHUB | 3D AEROSPACE GLASS-COCKPIT SIMULATOR (PHASE 4)</h1>
     <p>IPDX SCIENTIFIC &amp; ENGINEERING RESEARCH DIVISION • QPU: IBM_FEZ (156Q HERON R2) • JOB: dcajg6o6hquc73a7jnng</p>
   </div>
   <div class="status-pills">
@@ -279,10 +280,66 @@ permission from the copyright holder.
     <div class="deck-title">3. PHYSICAL RAILWAY E-BRAKE</div>
     <div class="ebrake-row">
       <button class="btn-amber" id="guardBtn" onclick="toggleGuard()">1. FLIP GUARD</button>
-
-  
-
-
+<script>
+const orbitRx = 185, orbitRy = 115;
+ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+ctx.setLineDash([3, 5]);
+ctx.beginPath();
+ctx.ellipse(cx, cy, orbitRx, orbitRy, -0.18, 0, Math.PI * 2);
+ctx.stroke();
+ctx.setLineDash([]);
+// Orbiting Satellite Node Coordinates
+const tilt = -0.18;
+const lx = Math.cos(state.satAngle) * orbitRx;
+const ly = Math.sin(state.satAngle) * orbitRy;
+const sx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
+const sy = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
+// Quantum Downlink Telemetry Beam (Satellite -> Optical Bus)
+ctx.strokeStyle = state.locked ? 'rgba(255, 42, 75, 0.7)' : 'rgba(0, 230, 118, 0.55)';
+ctx.lineWidth = 1.5;
+ctx.setLineDash(state.locked ? [3, 6] : [6, 3]);
+ctx.beginPath();
+ctx.moveTo(sx, sy);
+ctx.lineTo(cx, cy);
+ctx.stroke();
+ctx.setLineDash([]);
+// Satellite Solar Wings & Core Node
+ctx.save();
+ctx.translate(sx, sy);
+ctx.rotate(state.satAngle + Math.PI / 2);
+ctx.fillStyle = '#0ea5e9';
+ctx.fillRect(-14, -2.5, 10, 5);
+ctx.fillRect(4, -2.5, 10, 5);
+ctx.fillStyle = state.locked ? '#ff2a4b' : '#00e676';
+ctx.beginPath();
+ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+// Live Satellite Node Telemetry Tag
+ctx.font = 'bold 10px monospace';
+ctx.fillStyle = state.locked ? '#ff8fa3' : '#7dd3fc';
+ctx.fillText(LEO-QKD NODE • 540km • QBER ${state.qber.toFixed(2)}%, sx + 12, sy - 8);
+}
+async function exportForensicJSON() {
+const report = {
+project: 'IPDXHUB AI/SI 3-Tier Governance (Phase 4)',
+qpuValidation: { backend: 'ibm_fez (156Q Heron R2)', jobId: 'dcajg6o6hquc73a7jnng', bellFidelity: '98.54%' },
+status: state.locked ? 'CONTAINMENT_LOCKED' : 'ACTIVE_AUDIT',
+tripReason: state.tripReason, timestampUTC: new Date().toISOString(), telemetryTrace: state.blackBox
+};
+const jsonStr = JSON.stringify(report, null, 2);
+const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
+const sha256 = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+const blob = new Blob([JSON.stringify({ sha256Digest: sha256, ...report }, null, 2)], { type: 'application/json' });
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+a.download = 'IPDXHUB_Forensic_Audit_' + Date.now() + '.json'; a.click();
+}
+let last = performance.now();
+function loop(now) {
+const dt = now - last; last = now;
+stepPhysics(dt); drawStarfield(); drawGimbal(); requestAnimationFrame(loop);
+}
+updateDOM(); requestAnimationFrame(loop);
 
 </script>
 <footer style="text-align:center; padding:8px; font-family:monospace; font-size:0.68rem; color:#64748b; border-top:1px solid rgba(0,240,255,0.18);">
